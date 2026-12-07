@@ -9,8 +9,11 @@
     @click="emit('click', $event)"
     @delete="emit('delete', $event)"
   >
-    <template #icon>
+    <template v-if="nodeConfig.icon" #icon>
       <img :src="nodeConfig.icon" width="20" height="20" alt="" />
+    </template>
+    <template v-if="type === WORKFLOW_NODE_TYPE.CUSTOM" #title>
+      <strong>{{ nodeTitle }}</strong>
     </template>
   </CommonCard>
 </template>

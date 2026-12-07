@@ -1,5 +1,18 @@
 <template>
   <main class="playground">
+    <header class="playground-toolbar">
+      <label><input v-model="readonly" type="checkbox" />只读模式</label>
+      <fieldset class="node-types" aria-describedby="exit-loop-note">
+        <legend>「＋」菜单的节点类型</legend>
+        <div class="node-types__options">
+          <label v-for="option in nodeTypeOptions" :key="option.type">
+            <input v-model="addableNodeTypes" type="checkbox" :value="option.type" />
+            {{ option.label }}
+          </label>
+        </div>
+        <p id="exit-loop-note">勾选「循环」后，循环内的「＋」菜单也会显示「退出循环」。</p>
+      </fieldset>
+    </header>
     <div class="workflow-views">
       <section class="workflow-panel" aria-label="流程编辑">
         <header class="workflow-panel__header">
@@ -11,6 +24,7 @@
             id="workflow-designer"
             v-model:nodes="nodes"
             :readonly="readonly"
+            :addable-node-types="addableNodeTypes"
             @node-click="handleNodeClick"
           />
         </div>
@@ -27,7 +41,6 @@
     </div>
     <aside class="configuration">
       <h1>节点业务配置</h1>
-      <label class="readonly-toggle"><input v-model="readonly" type="checkbox" />只读模式</label>
       <form v-if="selectedNode && !readonly" @submit.prevent="saveNodeConfig">
         <p>{{ selectedNode.id }} · {{ selectedNode.data?.type }}</p>
         <label>节点名称<input v-model="draftLabel" required /></label>
@@ -52,13 +65,24 @@ import { computed, ref } from "vue";
 import {
   createDefaultNodes,
   Designer,
+  type WorkflowAddableNodeType,
   type WorkflowNode,
   type WorkflowNodeClickEvent,
+  WORKFLOW_NODE_TYPE,
 } from "@bubblesjs/workflow-vue-core";
 
 type BusinessConfig = Record<string, unknown>;
+const nodeTypeOptions: { type: WorkflowAddableNodeType; label: string }[] = [
+  { type: WORKFLOW_NODE_TYPE.APPROVAL, label: "审批" },
+  { type: WORKFLOW_NODE_TYPE.FILL, label: "填写" },
+  { type: WORKFLOW_NODE_TYPE.COPY, label: "抄送" },
+  { type: WORKFLOW_NODE_TYPE.CONDITION_BRANCH, label: "条件分支" },
+  { type: WORKFLOW_NODE_TYPE.LOOP, label: "循环" },
+  { type: WORKFLOW_NODE_TYPE.CUSTOM, label: "自定义节点" },
+];
 const nodes = ref<WorkflowNode<BusinessConfig>[]>(createDefaultNodes());
 const readonly = ref(false);
+const addableNodeTypes = ref(nodeTypeOptions.map(({ type }) => type));
 const selectedNodeId = ref("");
 const selectedNode = computed(() =>
   (nodes.value || []).find((node) => node.id === selectedNodeId.value),
@@ -111,7 +135,63 @@ function saveNodeConfig() {
 .playground {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+}
+
+.playground-toolbar,
+.workflow-panel__header,
+.configuration {
+  color: #465675;
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+}
+
+.playground-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e5e9f0;
+}
+
+.playground-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.playground-toolbar input {
+  width: 14px;
+  height: 14px;
+  accent-color: #4269d4;
+}
+
+.node-types {
+  flex: 1 1 22rem;
+  min-width: 0;
+  border: 0;
+}
+
+.node-types legend {
+  font-weight: 600;
+}
+
+.node-types__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.node-types p {
+  margin-top: 4px;
+  color: #5b6a86;
+  font-size: 12px;
 }
 
 .workflow-views {
@@ -135,10 +215,6 @@ function saveNodeConfig() {
 .workflow-panel__header {
   padding: 16px 20px;
   border-bottom: 1px solid #e5e9f0;
-  color: #465675;
-  font:
-    14px/1.6 system-ui,
-    sans-serif;
 }
 
 .workflow-panel__header h2 {
@@ -159,20 +235,6 @@ function saveNodeConfig() {
   padding: 20px;
   overflow: auto;
   border-left: 1px solid #e5e9f0;
-  color: #465675;
-  font:
-    14px/1.6 system-ui,
-    sans-serif;
-}
-
-.readonly-toggle {
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.readonly-toggle input {
-  width: auto;
 }
 
 h1 {
@@ -180,17 +242,17 @@ h1 {
   font-size: 18px;
 }
 
-form,
-label {
+form label {
   display: grid;
   gap: 8px;
 }
 
 form {
+  display: grid;
   gap: 16px;
 }
 
-input,
+form input,
 textarea,
 button {
   width: 100%;
@@ -238,8 +300,13 @@ pre {
 @media (max-width: 760px) {
   .playground {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     height: auto;
     min-height: 100%;
+  }
+
+  .playground-toolbar {
+    padding-inline: 16px;
   }
 
   .workflow-views {

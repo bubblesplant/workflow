@@ -18,31 +18,33 @@ function initialNodes(): VueFlowNodeProps[] {
 }
 
 describe("insertNode", () => {
-  it.each([WORKFLOW_NODE_TYPE.APPROVAL, WORKFLOW_NODE_TYPE.FILL, WORKFLOW_NODE_TYPE.COPY] as const)(
-    "在指定入口后插入 %s，保留前后的添加入口",
-    (type) => {
-      const nodes = insertNode(initialNodes(), "add", { type, label: "新节点" });
-      expect(nodes[2]?.position).toBeUndefined();
-      const result = autoLayoutNodePosition(nodes);
+  it.each([
+    WORKFLOW_NODE_TYPE.APPROVAL,
+    WORKFLOW_NODE_TYPE.FILL,
+    WORKFLOW_NODE_TYPE.COPY,
+    WORKFLOW_NODE_TYPE.CUSTOM,
+  ] as const)("在指定入口后插入 %s，保留前后的添加入口", (type) => {
+    const nodes = insertNode(initialNodes(), "add", { type, label: "新节点" });
+    expect(nodes[2]?.position).toBeUndefined();
+    const result = autoLayoutNodePosition(nodes);
 
-      expect(result.map((entry) => entry.data?.type)).toEqual([
-        WORKFLOW_NODE_TYPE.START,
-        WORKFLOW_NODE_TYPE.ADD,
-        type,
-        WORKFLOW_NODE_TYPE.ADD,
-        WORKFLOW_NODE_TYPE.END,
-      ]);
-      expect(result[1]?.id).toBe("add");
-      expect(result[2]).toMatchObject({
-        type: WORKFLOW_NODE_SLOT,
-        data: { type, label: "新节点" },
-      });
-      expect(result[2]?.parentNode).toBeUndefined();
-      expect(result[3]?.parentNode).toBeUndefined();
-      expect(result[0]?.position).toEqual({ x: 250, y: 100 });
-      expect(result[4]?.position.y).toBeGreaterThan(result[2]?.position.y ?? 0);
-    },
-  );
+    expect(result.map((entry) => entry.data?.type)).toEqual([
+      WORKFLOW_NODE_TYPE.START,
+      WORKFLOW_NODE_TYPE.ADD,
+      type,
+      WORKFLOW_NODE_TYPE.ADD,
+      WORKFLOW_NODE_TYPE.END,
+    ]);
+    expect(result[1]?.id).toBe("add");
+    expect(result[2]).toMatchObject({
+      type: WORKFLOW_NODE_SLOT,
+      data: { type, label: "新节点" },
+    });
+    expect(result[2]?.parentNode).toBeUndefined();
+    expect(result[3]?.parentNode).toBeUndefined();
+    expect(result[0]?.position).toEqual({ x: 250, y: 100 });
+    expect(result[4]?.position.y).toBeGreaterThan(result[2]?.position.y ?? 0);
+  });
 
   it("条件分支自带普通条件和兜底条件，各有内部入口并汇入分支后的入口", () => {
     const result = insertNode(initialNodes(), "add", {

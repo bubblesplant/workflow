@@ -37,7 +37,7 @@
     "release": "pnpm ready && changeset publish",
     "test": "vp run -r test",
     "typecheck": "tsc -p tsconfig.json --noEmit && vp run -r typecheck",
-    "verify:packages": "vp run -r verify:package",
+    "verify:packages": "pnpm -r run verify:package",
     "version-packages": "changeset version && pnpm install --lockfile-only --no-frozen-lockfile && pnpm format"
   },
   "devDependencies": {

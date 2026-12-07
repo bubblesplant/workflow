@@ -12,6 +12,7 @@
       <slot name="title">
         <div class="workflow-node-picker">
           <h2 class="workflow-node-picker__title">添加流程节点</h2>
+          <p v-if="nodeGroups.length === 0" class="workflow-node-picker__empty">暂无可添加节点</p>
           <section
             v-for="group in nodeGroups"
             :key="group.label"
@@ -26,7 +27,7 @@
                 class="workflow-node-picker__option"
                 :style="{ '--node-option-color': option.color }"
               >
-                <span class="workflow-node-picker__icon" aria-hidden="true">
+                <span v-if="option.icon" class="workflow-node-picker__icon" aria-hidden="true">
                   <img :src="option.icon" width="18" height="18" alt="" />
                 </span>
                 <span class="workflow-node-picker__label">{{ option.label }}</span>
@@ -44,10 +45,12 @@
 import Tooltip from "antdv-next/dist/tooltip/index";
 import { computed } from "vue";
 import { WORKFLOW_NODE_GROUPS } from "../../../../utils/node-config";
-import { WORKFLOW_NODE_TYPE } from "../../../../utils";
-import type { AddNodeOption } from "../../../../utils/add-node";
+import { WORKFLOW_NODE_TYPE } from "../../../../utils/constant";
+import { isAddNodeTypeEnabled, type AddNodeOption } from "../../../../utils/add-node";
+import type { WorkflowAddableNodeType } from "../../../../types";
 
-const { allowExitLoop = false } = defineProps<{
+const { addableNodeTypes, allowExitLoop = false } = defineProps<{
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
   allowExitLoop?: boolean;
 }>();
 
@@ -55,9 +58,11 @@ const nodeGroups = computed(() =>
   WORKFLOW_NODE_GROUPS.map((group) => ({
     ...group,
     options: group.options.filter(
-      (option) => option.type !== WORKFLOW_NODE_TYPE.EXIT_LOOP || allowExitLoop,
+      ({ type }) =>
+        isAddNodeTypeEnabled(type, addableNodeTypes) &&
+        (type !== WORKFLOW_NODE_TYPE.EXIT_LOOP || allowExitLoop),
     ),
-  })),
+  })).filter(({ options }) => options.length > 0),
 );
 
 const emits = defineEmits<{
@@ -81,6 +86,13 @@ const emits = defineEmits<{
   color: #465675;
   font-size: 13px;
   font-weight: 600;
+  line-height: 20px;
+}
+
+.workflow-node-picker__empty {
+  margin: 0 8px 4px;
+  color: #75829b;
+  font-size: 13px;
   line-height: 20px;
 }
 

@@ -2,6 +2,7 @@
   <Start v-if="data?.type === WORKFLOW_NODE_TYPE.START" />
   <Add
     v-else-if="data?.type === WORKFLOW_NODE_TYPE.ADD"
+    :addable-node-types="addableNodeTypes"
     :allow-exit-loop="allowExitLoop"
     @add-node="emit('addNode', $event)"
   />
@@ -36,16 +37,18 @@ import Branch from "./modules/branch.vue";
 import Common from "./modules/common.vue";
 import { WORKFLOW_NODE_TYPE } from "../../utils";
 import type { AddNodeOption } from "../../utils/add-node";
-import type { NodeData } from "../../types";
+import type { NodeData, WorkflowAddableNodeType } from "../../types";
 
 const {
   data,
   deletable,
+  addableNodeTypes,
   allowExitLoop,
   readonly = false,
 } = defineProps<{
   data: NodeData;
   deletable: boolean;
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
   allowExitLoop: boolean;
   readonly?: boolean;
 }>();

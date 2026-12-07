@@ -1,6 +1,12 @@
 import { createRenderer, defineComponent, h, nextTick, shallowReactive } from "vue";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { NodeData, VueFlowEdge, VueFlowNode, VueFlowNodeProps } from "../../types";
+import type {
+  NodeData,
+  VueFlowEdge,
+  VueFlowNode,
+  VueFlowNodeProps,
+  WorkflowAddableNodeType,
+} from "../../types";
 import { insertNode } from "../../utils/add-node";
 import { WORKFLOW_NODE_DIMENSIONS, getNodeDimensions } from "../../utils/node-dimensions";
 import { createDefaultNodes } from "../../utils/defaultNode";
@@ -53,7 +59,7 @@ vi.mock("../Node/index.vue", async () => {
   const { defineComponent, h } = await import("vue");
   return {
     default: defineComponent({
-      props: ["data", "readonly", "deletable", "allowExitLoop"],
+      props: ["data", "readonly", "deletable", "addableNodeTypes", "allowExitLoop"],
       emits: ["addNode", "addBranch", "delete", "click"],
       setup(props, { emit }) {
         return () => {
@@ -89,7 +95,11 @@ afterEach(() => {
 });
 
 function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean) {
-  const props = shallowReactive({ nodes, ...(readonly === undefined ? {} : { readonly }) });
+  const props = shallowReactive<{
+    nodes: VueFlowNodeProps[];
+    readonly?: boolean;
+    addableNodeTypes?: readonly WorkflowAddableNodeType[];
+  }>({ nodes, ...(readonly === undefined ? {} : { readonly }) });
   const onUpdate = vi.fn((value: VueFlowNodeProps[]) => {
     props.nodes = value;
   });
@@ -104,6 +114,7 @@ function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean) {
             id: "readonly-test",
             nodes: props.nodes,
             readonly: props.readonly,
+            addableNodeTypes: props.addableNodeTypes,
             "onUpdate:nodes": onUpdate,
             onNodeClick,
           }),
@@ -259,5 +270,59 @@ describe("Designer 只读模式", () => {
     await nextTick();
     expect(findNode(props.nodes, WORKFLOW_NODE_TYPE.FILL).data?.label).toBe("填写");
     expect(onUpdate).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("Designer 可添加节点", () => {
+  it("按当前类型列表限制添加，保留画布中已有节点", async () => {
+    const nodes = insertNode(createDefaultNodes(), "2", {
+      type: WORKFLOW_NODE_TYPE.FILL,
+      label: "填写",
+    });
+    const { props, onUpdate } = mountDesigner(nodes);
+    props.addableNodeTypes = [WORKFLOW_NODE_TYPE.CUSTOM];
+    await nextTick();
+
+    const add = emitFrom(findNode(props.nodes, WORKFLOW_NODE_TYPE.ADD));
+    add("addNode", { type: WORKFLOW_NODE_TYPE.APPROVAL, label: "审批" });
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(findNode(flow().nodes, WORKFLOW_NODE_TYPE.FILL)).toBeDefined();
+
+    const customOption = { type: WORKFLOW_NODE_TYPE.CUSTOM, label: "自定义节点" };
+    add("addNode", customOption);
+    await nextTick();
+    expect(findNode(props.nodes, WORKFLOW_NODE_TYPE.CUSTOM).data?.label).toBe(customOption.label);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+
+    props.addableNodeTypes = [];
+    await nextTick();
+    add("addNode", customOption);
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("通过循环配置同时控制循环内的退出节点", async () => {
+    const nodes = insertNode(createDefaultNodes(), "2", {
+      type: WORKFLOW_NODE_TYPE.LOOP,
+      label: "循环",
+    });
+    const loop = findNode(nodes, WORKFLOW_NODE_TYPE.LOOP);
+    const loopAdd = nodes.find((node) => node.parentNode === loop.id)!;
+    const { props, onUpdate } = mountDesigner(nodes);
+    const addFromLoop = emitFrom(loopAdd);
+    const exitOption = { type: WORKFLOW_NODE_TYPE.EXIT_LOOP, label: "退出循环" };
+
+    props.addableNodeTypes = [WORKFLOW_NODE_TYPE.APPROVAL];
+    await nextTick();
+    addFromLoop("addNode", exitOption);
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    props.addableNodeTypes = [WORKFLOW_NODE_TYPE.LOOP];
+    await nextTick();
+    addFromLoop("addNode", exitOption);
+    expect(findNode(props.nodes, WORKFLOW_NODE_TYPE.EXIT_LOOP)).toMatchObject({
+      parentNode: loop.id,
+      data: exitOption,
+    });
+    expect(onUpdate).toHaveBeenCalledTimes(1);
   });
 });
