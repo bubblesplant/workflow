@@ -93,8 +93,6 @@ jobs:
     if: needs.release.outputs.published == 'true'
     permissions:
       contents: write
-      pages: write
-      id-token: write
     uses: ./.github/workflows/docs.yml
     with:
       ref: ${{ needs.release.outputs.commit }}
