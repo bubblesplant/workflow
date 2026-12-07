@@ -1,5 +1,20 @@
 # @bubblesjs/workflow-vue-core
 
+## 0.3.0
+
+### Minor Changes
+
+- 8e61e7a: Vue 流程设计器新增自定义节点，在添加菜单的「其他」组中配有拼图图标。节点使用深青蓝标题栏，应用可编辑名称、说明和业务数据。
+- 8e61e7a: Vue 流程设计器新增 `addableNodeTypes` 属性和 `WorkflowAddableNodeType` 类型，可按节点类型筛选添加菜单。`LOOP` 同时启用循环与循环内部的退出选项。
+
+### Patch Changes
+
+- f486fe8: 减少依赖
+- 49a3465: 将 React 流程组件的 Ant Design 依赖升级至 6.7.2，并将 Vue 流程核心的 VueUse 依赖升级至 15.1.0。
+- 49a3465: 升级工具链，统一 Vite+ 为 1.7.0、配套 Vite 核心为 @voidzero-dev/vite-plus-core@8.3.8000，并同步 oxlint 1.94.0、oxfmt 0.79.0 与 pnpm 锁文件。
+
+  React 工作流组件的 Ant Design 依赖升级到 6.7.1，Vue 相关工具和示例升级到兼容版本。
+
 ## 0.2.2
 
 ### Patch Changes
