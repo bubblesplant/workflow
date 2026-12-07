@@ -15,8 +15,6 @@ concurrency:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
   build:
@@ -57,7 +55,7 @@ jobs:
         run: pnpm build:react
         env:
           PLAYGROUND_REACT_BASE: ${{ env.DOCS_BASE }}playground/react/
-      - name: Include playgrounds in Pages artifact
+      - name: Include playgrounds in the published site
         run: |
           cp -R apps/playgroud/vue/dist apps/docs/.vitepress/dist/playground
           cp -R apps/playgroud/react/dist apps/docs/.vitepress/dist/playground/react
@@ -67,17 +65,3 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: apps/docs/.vitepress/dist
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: apps/docs/.vitepress/dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

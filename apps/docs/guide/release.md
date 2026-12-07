@@ -67,11 +67,11 @@ pnpm build:vue
 pnpm preview
 ```
 
-使用 GitHub Pages 时，将构建来源设为 **GitHub Actions**。Release 工作流通过 Changesets 实际发布 npm 新版本后，会自动调用 `.github/workflows/docs.yml`（**Deploy docs and playground**），部署本次 npm 发布对应提交的文档与 Playground。仅创建或更新版本 PR、没有新版本可发布、未配置 `NPM_TOKEN`，或 npm 发布失败时，不会自动部署。也可手动运行文档工作流独立部署。
+在仓库的 GitHub Pages 设置中，将发布来源设为 **Deploy from a branch**，并选择 `gh-pages` 分支的 `/(root)`。Release 工作流通过 Changesets 实际发布 npm 新版本后，会自动调用 `.github/workflows/docs.yml`（**Deploy docs and playground**），构建本次 npm 发布对应提交的文档与 Playground。也可手动运行文档工作流独立部署。
 
 工作流根据仓库名设置 `DOCS_BASE`，将 Vue 的 `PLAYGROUND_BASE` 设为文档路径下的 `playground/`，将 React 的 `PLAYGROUND_REACT_BASE` 设为 `playground/react/`。依次构建文档、组件库和两个 Playground 后，将 Playground 产物合并到文档产物的对应目录，一起部署到同一个 Pages 站点。
 
-合并后的静态产物会通过 `GITHUB_TOKEN` 推送到 `gh-pages` 分支，首次部署时自动创建分支，后续部署更新分支内容并保留提交历史。文档工作流及 Release 中调用它的 `docs` 作业均需要 `contents: write` 权限。站点仍通过 Pages artifact 部署，仓库 Pages 构建来源保持 **GitHub Actions**，无需额外配置发布令牌。
+文档工作流使用 `GITHUB_TOKEN` 将静态产物推送到 `gh-pages` 分支，首次运行时自动创建分支，后续推送保留提交历史。文档工作流和 Release 中调用它的 `docs` 作业均需要 `contents: write` 权限。GitHub Pages 随后通过内置的 **pages build and deployment** 工作流发布分支上的产物。
 
 当前仓库部署后的访问地址：
 
