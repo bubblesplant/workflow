@@ -18,6 +18,7 @@
           :data="nodeProps.data"
           :readonly="readonly"
           :deletable="canDeleteNode(nodesData, nodeProps.id)"
+          :addable-node-types="addableNodeTypes"
           :allow-exit-loop="isInsideLoop(nodesData, nodeProps.id)"
           @add-node="handleAddNode(nodeProps.id, $event)"
           @add-branch="handleAddBranch(nodeProps.id)"
@@ -49,17 +50,28 @@ import { layoutWorkflow } from "../../utils/auto-layout-node-position";
 import {
   insertNode,
   insertConditionBranch,
+  isAddNodeTypeEnabled,
   isInsideLoop,
   type AddNodeOption,
 } from "../../utils/add-node";
 import { canDeleteNode, removeNode } from "../../utils/delete-node";
 import { computed } from "vue";
-import type { VueFlowNodeProps, WorkflowNodeClickEvent } from "../../types.ts";
+import type {
+  VueFlowNodeProps,
+  WorkflowAddableNodeType,
+  WorkflowNodeClickEvent,
+} from "../../types.ts";
 import { autoCalEdge } from "../../utils/auto-cal-edge.ts";
 
-const { id, readonly = false } = defineProps<{
+const {
+  id,
+  readonly = false,
+  addableNodeTypes,
+} = defineProps<{
   id: string;
   readonly?: boolean;
+  /** 「＋」菜单允许添加的节点类型，省略时提供默认选项。 */
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
 }>();
 
 const nodesData = defineModel<VueFlowNodeProps<TConfig>[]>("nodes", {
@@ -80,7 +92,7 @@ const renderNodes = computed(() => layout.value.nodes);
 const renderEdges = computed(() => autoCalEdge(visibleNodes.value));
 
 function handleAddNode(nodeId: string, option: AddNodeOption) {
-  if (readonly) return;
+  if (readonly || !isAddNodeTypeEnabled(option.type, addableNodeTypes)) return;
   nodesData.value = insertNode(nodesData.value, nodeId, option);
 }
 

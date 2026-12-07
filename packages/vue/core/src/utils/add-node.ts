@@ -1,10 +1,22 @@
-import type { NodeData, VueFlowNodeProps, WorkflowNodeType } from "../types";
-import type { WORKFLOW_NODE_GROUPS } from "./node-config";
+import type {
+  NodeData,
+  VueFlowNodeProps,
+  WorkflowAddableNodeType,
+  WorkflowNodeType,
+} from "../types";
 import { WORKFLOW_NODE_SLOT, WORKFLOW_NODE_TYPE } from "./constant";
 
 export interface AddNodeOption {
-  type: (typeof WORKFLOW_NODE_GROUPS)[number]["options"][number]["type"];
+  type: WorkflowAddableNodeType | typeof WORKFLOW_NODE_TYPE.EXIT_LOOP;
   label: string;
+}
+
+export function isAddNodeTypeEnabled(
+  type: AddNodeOption["type"],
+  addableNodeTypes?: readonly WorkflowAddableNodeType[],
+): boolean {
+  const configuredType = type === WORKFLOW_NODE_TYPE.EXIT_LOOP ? WORKFLOW_NODE_TYPE.LOOP : type;
+  return addableNodeTypes?.includes(configuredType) ?? true;
 }
 
 type CreateNode<TConfig> = (
@@ -92,6 +104,7 @@ const insertHandlers = {
   [WORKFLOW_NODE_TYPE.APPROVAL]: addCommonNode,
   [WORKFLOW_NODE_TYPE.FILL]: addCommonNode,
   [WORKFLOW_NODE_TYPE.COPY]: addCommonNode,
+  [WORKFLOW_NODE_TYPE.CUSTOM]: addCommonNode,
   [WORKFLOW_NODE_TYPE.CONDITION_BRANCH]: addConditionBranchNode,
   [WORKFLOW_NODE_TYPE.LOOP]: addLoopNode,
   [WORKFLOW_NODE_TYPE.EXIT_LOOP]: addExitLoopNode,

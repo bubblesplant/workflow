@@ -1,5 +1,9 @@
 <template>
-  <AddNodeTooltip :allow-exit-loop="allowExitLoop" @add-node="emit('addNode', $event)">
+  <AddNodeTooltip
+    :addable-node-types="addableNodeTypes"
+    :allow-exit-loop="allowExitLoop"
+    @add-node="emit('addNode', $event)"
+  >
     <button
       class="workflow-add-node nodrag nopan"
       type="button"
@@ -21,8 +25,10 @@ import addIcon from "../../../../assets/icon/svg/add.svg?inline";
 import AddNodeTooltip from "./tooltip.vue";
 import { WORKFLOW_NODE_DIMENSIONS } from "../../../../utils/node-dimensions";
 import type { AddNodeOption } from "../../../../utils/add-node";
+import type { WorkflowAddableNodeType } from "../../../../types";
 
-const { allowExitLoop } = defineProps<{
+const { addableNodeTypes, allowExitLoop } = defineProps<{
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
   allowExitLoop: boolean;
 }>();
 

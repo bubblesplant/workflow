@@ -6,6 +6,7 @@ export type {
   VueFlowNodeProps,
   WorkflowNode,
   WorkflowNodeType,
+  WorkflowAddableNodeType,
   WorkflowNodeClickEvent,
 } from "./types";
 export { createDefaultNodes } from "./utils/defaultNode";

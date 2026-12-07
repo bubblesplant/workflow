@@ -1,7 +1,14 @@
 import { WORKFLOW_NODE_TYPE } from "./utils/constant";
+import type { WORKFLOW_NODE_GROUPS } from "./utils/node-config";
 import { type Edge, type Node } from "@vue-flow/core";
 
 export type WorkflowNodeType = (typeof WORKFLOW_NODE_TYPE)[keyof typeof WORKFLOW_NODE_TYPE];
+
+/** 添加菜单的配置类型，其中循环同时控制循环内的退出选项。 */
+export type WorkflowAddableNodeType = Exclude<
+  (typeof WORKFLOW_NODE_GROUPS)[number]["options"][number]["type"],
+  typeof WORKFLOW_NODE_TYPE.EXIT_LOOP
+>;
 
 export interface NodeData<TConfig = unknown> {
   type: WorkflowNodeType;

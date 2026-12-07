@@ -55,12 +55,17 @@ type WorkflowNodeType =
   | "condition"
   | "fill"
   | "copy"
+  | "custom"
   | "condition-branch"
   | "loop"
   | "exit-loop";
 ```
 
 含义和结构约束见[节点与流程结构](../guide/nodes)。`WorkflowNodeClickEvent` 见 [Designer 事件](./designer#node-click)。
+
+## WorkflowAddableNodeType
+
+添加菜单可配置的节点类型，用于 [`Designer` 的 `addableNodeTypes`](./designer#限制可添加的节点)。通过 `WORKFLOW_NODE_TYPE.LOOP` 统一启用循环与循环内的退出选项。退出节点在流程数据中的类型是 `WORKFLOW_NODE_TYPE.EXIT_LOOP`。
 
 ## createDefaultNodes
 
@@ -82,6 +87,7 @@ const second = createDefaultNodes();
 import { WORKFLOW_NODE_TYPE, WORKFLOW_NODE_SLOT } from "@bubblesjs/workflow-vue-core";
 
 WORKFLOW_NODE_TYPE.APPROVAL; // "approval"
+WORKFLOW_NODE_TYPE.CUSTOM; // "custom"
 WORKFLOW_NODE_SLOT; // "workflow"
 ```
 

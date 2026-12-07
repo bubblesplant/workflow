@@ -17,13 +17,39 @@ import "@bubblesjs/workflow-vue-core/style.css";
 
 ## Props
 
-| 名称       | 类型                      | 必填 | 说明                                        |
-| ---------- | ------------------------- | ---- | ------------------------------------------- |
-| `id`       | `string`                  | 是   | Vue Flow 实例 ID；同一页面内保持唯一        |
-| `nodes`    | `WorkflowNode<TConfig>[]` | 是   | 通过 `v-model:nodes` 绑定流程结构与业务配置 |
-| `readonly` | `boolean`                 | 否   | 是否只读；默认 `false`                      |
+| 名称               | 类型                                 | 必填 | 说明                                        |
+| ------------------ | ------------------------------------ | ---- | ------------------------------------------- |
+| `id`               | `string`                             | 是   | Vue Flow 实例 ID；同一页面内保持唯一        |
+| `nodes`            | `WorkflowNode<TConfig>[]`            | 是   | 通过 `v-model:nodes` 绑定流程结构与业务配置 |
+| `readonly`         | `boolean`                            | 否   | 是否只读；默认 `false`                      |
+| `addableNodeTypes` | `readonly WorkflowAddableNodeType[]` | 否   | 添加菜单中允许选择的节点类型                |
 
 `Designer` 支持泛型 `TConfig`，由节点模型中的业务配置类型推断。每个实例应使用独立的节点数组。
+
+## 限制可添加的节点
+
+此示例的添加菜单只提供审批和自定义节点。
+
+```vue
+<template>
+  <div style="height: 480px">
+    <Designer id="expense-flow" v-model:nodes="nodes" :addable-node-types="addableNodeTypes" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref } from "vue";
+import { createDefaultNodes, Designer, WORKFLOW_NODE_TYPE } from "@bubblesjs/workflow-vue-core";
+import "@bubblesjs/workflow-vue-core/style.css";
+
+const nodes = ref(createDefaultNodes());
+const addableNodeTypes = [WORKFLOW_NODE_TYPE.APPROVAL, WORKFLOW_NODE_TYPE.CUSTOM];
+</script>
+```
+
+省略该属性时，菜单显示当前位置支持的全部节点类型。传入数组后，菜单按固定的分组和顺序显示所选类型。传入空数组时，菜单显示「暂无可添加节点」。画布上的已有节点照常显示。
+
+配置 `WORKFLOW_NODE_TYPE.LOOP` 可启用「循环」，也会在循环内部的添加菜单启用「退出循环」。
 
 ## Events
 

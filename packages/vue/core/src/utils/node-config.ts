@@ -2,6 +2,7 @@ import type { WorkflowNodeType } from "../types";
 import approvalIcon from "../assets/icon/svg/approval.svg?inline";
 import fillIcon from "../assets/icon/svg/fill.svg?inline";
 import copyIcon from "../assets/icon/svg/copy.svg?inline";
+import customIcon from "../assets/icon/svg/custom.svg?inline";
 import conditionBranchIcon from "../assets/icon/svg/condition-branch.svg?inline";
 import loopIcon from "../assets/icon/svg/loop.svg?inline";
 import exitLoopIcon from "../assets/icon/svg/exit-loop.svg?inline";
@@ -11,7 +12,7 @@ interface NodeConfig {
   type: WorkflowNodeType;
   label: string;
   color: string;
-  icon: string;
+  icon: string | undefined;
 }
 
 const approvalConfig = {
@@ -35,6 +36,12 @@ export const WORKFLOW_NODE_CONFIG = {
     label: "抄送",
     color: "linear-gradient(135deg, #e77b9a 0%, #cf5d86 100%)",
     icon: copyIcon,
+  },
+  [WORKFLOW_NODE_TYPE.CUSTOM]: {
+    type: WORKFLOW_NODE_TYPE.CUSTOM,
+    label: "自定义节点",
+    color: "linear-gradient(135deg, #28768d 0%, #1b506c 100%)",
+    icon: undefined,
   },
   [WORKFLOW_NODE_TYPE.CONDITION_BRANCH]: {
     type: WORKFLOW_NODE_TYPE.CONDITION_BRANCH,
@@ -92,5 +99,9 @@ export const WORKFLOW_NODE_GROUPS = [
       WORKFLOW_NODE_CONFIG[WORKFLOW_NODE_TYPE.LOOP],
       WORKFLOW_NODE_CONFIG[WORKFLOW_NODE_TYPE.EXIT_LOOP],
     ],
+  },
+  {
+    label: "其他",
+    options: [{ ...WORKFLOW_NODE_CONFIG[WORKFLOW_NODE_TYPE.CUSTOM], icon: customIcon }],
   },
 ] as const;
