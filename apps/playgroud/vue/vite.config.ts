@@ -37,4 +37,8 @@ export default defineConfig(({ command }) => ({
         : [],
     dedupe: ["vue"],
   },
+  server: {
+    port: 5173,
+    host: "0.0.0.0",
+  },
 }));
