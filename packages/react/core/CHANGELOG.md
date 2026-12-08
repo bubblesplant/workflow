@@ -1,5 +1,12 @@
 # @bubblesjs/workflow-react-core
 
+## 0.3.0
+
+### Minor Changes
+
+- 7c5c60b: 流程设计器新增响应式 `initialZoom` 属性。传入 `0.8` 时以 80% 居中打开，更新属性时切换到新比例，省略属性时自动适配画布。
+- 7c5c60b: React 流程设计器新增「自定义节点」，应用可编辑节点名称、说明和业务配置。新增 `addableNodeTypes` 属性与 `WorkflowAddableNodeType` 类型，用于筛选添加菜单。`LOOP` 同时启用循环与循环内部的退出选项。
+
 ## 0.2.2
 
 ### Patch Changes

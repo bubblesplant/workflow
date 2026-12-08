@@ -1,5 +1,11 @@
 # @bubblesjs/workflow-react-history
 
+## 0.2.3
+
+### Patch Changes
+
+- 7c5c60b: 修正流程流转记录的待处理状态颜色，统一时间线图标和状态标签的实底样式。
+
 ## 0.2.2
 
 ### Patch Changes
