@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import type { WorkflowNode, WorkflowNodeClickEvent } from "../../types";
+import type { WorkflowAddableNodeType, WorkflowNode, WorkflowNodeClickEvent } from "../../types";
 import "../../style.css";
 
 const FlowGramCanvas = lazy(
@@ -11,7 +11,10 @@ export interface DesignerProps<TConfig = unknown> {
   id: string;
   nodes: WorkflowNode<TConfig>[];
   onNodesChange?: (nodes: WorkflowNode<TConfig>[]) => void;
+  /** 画布缩放倍数，变更时重新居中。省略时自动适配。 */
+  initialZoom?: number | undefined;
   readonly?: boolean;
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
   onNodeClick?: (event: WorkflowNodeClickEvent) => void;
   className?: string;
   style?: CSSProperties;

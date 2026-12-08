@@ -22,9 +22,18 @@ import "@bubblesjs/workflow-vue-core/style.css";
 | `id`               | `string`                             | 是   | Vue Flow 实例 ID；同一页面内保持唯一        |
 | `nodes`            | `WorkflowNode<TConfig>[]`            | 是   | 通过 `v-model:nodes` 绑定流程结构与业务配置 |
 | `readonly`         | `boolean`                            | 否   | 是否只读；默认 `false`                      |
+| `initialZoom`      | `number`                             | 否   | 打开画布或属性更新时使用的缩放倍数          |
 | `addableNodeTypes` | `readonly WorkflowAddableNodeType[]` | 否   | 添加菜单中允许选择的节点类型                |
 
 `Designer` 支持泛型 `TConfig`，由节点模型中的业务配置类型推断。每个实例应使用独立的节点数组。
+
+## 设定缩放比例
+
+```vue
+<Designer id="expense-flow" v-model:nodes="nodes" :initial-zoom="zoom" />
+```
+
+将 `zoom` 初始化为 `ref<number | undefined>(0.8)`，画布会以原始尺寸的 80% 居中打开。更新 `zoom.value` 时，画布会切到新比例并居中。省略属性时自动适配，从有效值恢复为 `undefined` 时重新适配一次。超出画布缩放范围的正数会取最近的边界值，非正数和非有限值按省略处理。
 
 ## 限制可添加的节点
 
@@ -87,7 +96,7 @@ interface WorkflowNodeClickEvent {
 
 ## 布局行为
 
-- 初次挂载自动适配视图。
+- 根据 `initialZoom` 设定缩放，省略时初次挂载自动适配视图。
 - 不允许拖拽节点、手动连接节点或修改连线。
 - 关闭通过键盘 Delete 删除；使用卡片上的删除按钮。
 - 节点位置、分支排列和循环回线由内部算法计算。
@@ -95,6 +104,6 @@ interface WorkflowNodeClickEvent {
 
 ## 扩展边界
 
-当前没有公开的 slots、实例方法、缩放属性或 Vue Flow 参数透传接口。不要依赖组件内部 DOM、内部工具函数或私有实例实现业务逻辑。
+当前没有公开的 slots、实例方法或 Vue Flow 参数透传接口。不要依赖组件内部 DOM、内部工具函数或私有实例实现业务逻辑。
 
 基础卡片可独立使用，见[节点卡片](./cards)。它们不会自动注册为 `Designer` 的自定义节点。

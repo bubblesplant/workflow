@@ -16,7 +16,7 @@ pnpm dev
 
 打开 <http://localhost:5173>，通过顶部菜单切换“流程设计器”和“流程记录”。页面使用 Vue 动态组件与 `KeepAlive` 切换，返回设计器时保留编辑状态。开发服务通过源码别名引用组件，修改 `packages/vue/core/src/` 或 `packages/vue/history/src/` 后即可看到更新，无需先构建组件包。
 
-React 预览运行 `pnpm dev:react`，打开 <http://localhost:5175>。支持双画布同步、节点业务配置、只读模式、浏览器草稿保存恢复与流程记录；菜单切换保留编辑状态。接入示例见 [React 使用指南](apps/docs/react/guide/getting-started.md)。
+React 预览运行 `pnpm dev:react`，打开 <http://localhost:5175>。可配置节点、保存和恢复浏览器草稿并查看流程记录。设计器顶部的「只读模式」可切换画布的编辑与查看状态。切换菜单时会保留编辑状态。接入示例见 [React 使用指南](apps/docs/react/guide/getting-started.md)。
 
 ## 目录
 

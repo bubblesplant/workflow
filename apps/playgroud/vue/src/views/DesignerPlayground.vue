@@ -2,6 +2,15 @@
   <main class="playground">
     <header class="playground-toolbar">
       <label><input v-model="readonly" type="checkbox" />只读模式</label>
+      <label>
+        缩放设定
+        <select v-model="initialZoom">
+          <option :value="undefined">自动适配</option>
+          <option :value="0.6">60%</option>
+          <option :value="0.8">80%</option>
+          <option :value="1">100%</option>
+        </select>
+      </label>
       <fieldset class="node-types" aria-describedby="exit-loop-note">
         <legend>「＋」菜单的节点类型</legend>
         <div class="node-types__options">
@@ -13,32 +22,22 @@
         <p id="exit-loop-note">勾选「循环」后，循环内的「＋」菜单也会显示「退出循环」。</p>
       </fieldset>
     </header>
-    <div class="workflow-views">
-      <section class="workflow-panel" aria-label="流程编辑">
-        <header class="workflow-panel__header">
-          <h2>流程编辑</h2>
-          <p>{{ readonly ? "已开启只读模式" : "添加节点或点击卡片编辑配置" }}</p>
-        </header>
-        <div class="workflow-panel__canvas">
-          <Designer
-            id="workflow-designer"
-            v-model:nodes="nodes"
-            :readonly="readonly"
-            :addable-node-types="addableNodeTypes"
-            @node-click="handleNodeClick"
-          />
-        </div>
-      </section>
-      <section class="workflow-panel" aria-label="只读预览">
-        <header class="workflow-panel__header">
-          <h2>只读预览</h2>
-          <p>实时同步流程结构与节点配置</p>
-        </header>
-        <div class="workflow-panel__canvas">
-          <Designer id="workflow-preview" :nodes="nodes" readonly />
-        </div>
-      </section>
-    </div>
+    <section class="workflow-panel" aria-labelledby="workflow-panel-title">
+      <header class="workflow-panel__header">
+        <h2 id="workflow-panel-title">流程画布</h2>
+        <p>{{ readonly ? "已开启只读模式" : "添加节点或点击卡片编辑配置" }}</p>
+      </header>
+      <div class="workflow-panel__canvas">
+        <Designer
+          id="workflow-designer"
+          v-model:nodes="nodes"
+          :readonly="readonly"
+          :initial-zoom="initialZoom"
+          :addable-node-types="addableNodeTypes"
+          @node-click="handleNodeClick"
+        />
+      </div>
+    </section>
     <aside class="configuration">
       <h1>节点业务配置</h1>
       <form v-if="selectedNode && !readonly" @submit.prevent="saveNodeConfig">
@@ -82,6 +81,7 @@ const nodeTypeOptions: { type: WorkflowAddableNodeType; label: string }[] = [
 ];
 const nodes = ref<WorkflowNode<BusinessConfig>[]>(createDefaultNodes());
 const readonly = ref(false);
+const initialZoom = ref<number | undefined>(0.8);
 const addableNodeTypes = ref(nodeTypeOptions.map(({ type }) => type));
 const selectedNodeId = ref("");
 const selectedNode = computed(() =>
@@ -194,22 +194,11 @@ function saveNodeConfig() {
   font-size: 12px;
 }
 
-.workflow-views {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-width: 0;
-  min-height: 0;
-}
-
 .workflow-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-}
-
-.workflow-panel + .workflow-panel {
-  border-left: 1px solid #e5e9f0;
 }
 
 .workflow-panel__header {
@@ -285,18 +274,6 @@ pre {
   color: #bc3030;
 }
 
-@media (max-width: 1100px) {
-  .workflow-views {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-
-  .workflow-panel + .workflow-panel {
-    border-top: 1px solid #e5e9f0;
-    border-left: 0;
-  }
-}
-
 @media (max-width: 760px) {
   .playground {
     grid-template-columns: minmax(0, 1fr);
@@ -309,9 +286,9 @@ pre {
     padding-inline: 16px;
   }
 
-  .workflow-views {
-    height: 100svh;
-    min-height: 720px;
+  .workflow-panel {
+    height: 65svh;
+    min-height: 360px;
   }
 
   .configuration {

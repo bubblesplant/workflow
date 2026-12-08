@@ -13,6 +13,7 @@
 | `APPROVAL`         | `approval`         | 审批节点                         |
 | `FILL`             | `fill`             | 填写节点                         |
 | `COPY`             | `copy`             | 抄送节点                         |
+| `CUSTOM`           | `custom`           | 自定义节点                       |
 | `CONDITION_BRANCH` | `condition-branch` | 条件分支容器                     |
 | `CONDITION`        | `condition`        | 某一条条件路径                   |
 | `LOOP`             | `loop`             | 循环容器                         |
@@ -20,7 +21,13 @@
 | `END`              | `end`              | 流程结束，不可删除               |
 | `COMMON`           | `common`           | 通用节点，当前采用审批节点的展示 |
 
-添加菜单提供审批、填写、抄送、条件分支和循环。退出循环仅在循环内部的添加入口中提供；条件节点由分支结构创建。
+添加菜单默认提供审批、填写、抄送、条件分支、循环和自定义节点。退出循环仅在循环内部的添加入口中提供。条件节点由分支结构创建。可通过 [`addableNodeTypes`](../api/designer#限制可添加的节点) 筛选可选项。
+
+## 自定义节点
+
+在添加菜单的「其他」分组中选择带拼图图标的「自定义节点」。画布卡片初始使用纯文字标题「自定义节点」，正文留空。
+
+点击卡片时，`onNodeClick` 提供 `{ id, type: "custom" }`。应用可按 ID 读取节点，在表单中编辑 `data.label`、`data.description` 和 `data.config`，再回写 `nodes`。具体做法见[节点业务配置](./configuration)。
 
 ## 串行流程
 

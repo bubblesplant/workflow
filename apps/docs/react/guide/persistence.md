@@ -36,7 +36,7 @@ function restoreDraft(validateNodes: (value: unknown) => WorkflowNode[]) {
 至少检查：
 
 - 输入是节点数组，ID 为非空且唯一的字符串。
-- 业务节点提供合法的 `data.type`、标题和配置。
+- 业务节点提供合法的 `data.type`、标题和配置。应用校验含自定义节点的草稿时，节点类型白名单应包含 `custom`。
 - `parentNode` 引用存在的节点，父子关系不形成环。
 - 条件分支保留普通条件与最后一条兜底条件，循环结构符合约定。
 - 每类业务节点满足自己的发布规则。

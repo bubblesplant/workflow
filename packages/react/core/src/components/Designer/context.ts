@@ -1,10 +1,11 @@
 import { createContext, useContext } from "react";
-import type { WorkflowNode } from "../../types";
+import type { WorkflowAddableNodeType, WorkflowNode } from "../../types";
 import type { AddNodeOption } from "../../utils/add-node";
 
 export interface WorkflowController {
   nodes: readonly WorkflowNode[];
   readonly: boolean;
+  addableNodeTypes?: readonly WorkflowAddableNodeType[];
   selectedId: string;
   select: (id: string) => void;
   insert: (id: string, option: AddNodeOption) => void;

@@ -1,14 +1,43 @@
 .designer-playground {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
 
-.workflow-views {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.designer-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e5e9f0;
+}
+
+.node-types {
+  flex: 1 1 22rem;
   min-width: 0;
-  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.node-types legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.node-types .node-types__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.node-types p {
+  margin: 4px 0 0;
+  color: #5b6a86;
+  font-size: 12px;
 }
 
 .workflow-panel {
@@ -16,10 +45,6 @@
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-}
-
-.workflow-panel + .workflow-panel {
-  border-left: 1px solid #e5e9f0;
 }
 
 .workflow-panel__header {
@@ -52,14 +77,6 @@
 .configuration h1 {
   margin: 0 0 16px;
   font-size: 18px;
-}
-
-.configuration .readonly-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  cursor: pointer;
 }
 
 .configuration .ant-form-item {
@@ -123,26 +140,19 @@
   margin-bottom: 16px;
 }
 
-@media (max-width: 1100px) {
-  .workflow-views {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-  .workflow-panel + .workflow-panel {
-    border-top: 1px solid #e5e9f0;
-    border-left: 0;
-  }
-}
-
 @media (max-width: 760px) {
   .designer-playground {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     height: auto;
     min-height: 100%;
   }
-  .workflow-views {
-    height: 100svh;
-    min-height: 720px;
+  .designer-toolbar {
+    padding-inline: 16px;
+  }
+  .workflow-panel {
+    height: 65svh;
+    min-height: 360px;
   }
   .configuration {
     border-top: 1px solid #e5e9f0;

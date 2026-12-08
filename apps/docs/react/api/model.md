@@ -55,12 +55,27 @@ type WorkflowNodeType =
   | "condition"
   | "fill"
   | "copy"
+  | "custom"
   | "condition-branch"
   | "loop"
   | "exit-loop";
 ```
 
 含义和结构约束见[节点与流程结构](../guide/nodes)。`WorkflowNodeClickEvent` 见 [Designer 事件](./designer#onnodeclick)。
+
+## WorkflowAddableNodeType
+
+```ts
+type WorkflowAddableNodeType =
+  | "approval"
+  | "fill"
+  | "copy"
+  | "condition-branch"
+  | "loop"
+  | "custom";
+```
+
+此类型用于 [Designer 的 `addableNodeTypes`](./designer#限制可添加的节点)。`WORKFLOW_NODE_TYPE.LOOP` 启用「循环」及循环内部的「退出循环」。退出节点在源数据中使用 `WORKFLOW_NODE_TYPE.EXIT_LOOP`。
 
 ## createDefaultNodes
 
@@ -82,6 +97,7 @@ const second = createDefaultNodes();
 import { WORKFLOW_NODE_TYPE, WORKFLOW_NODE_SLOT } from "@bubblesjs/workflow-react-core";
 
 WORKFLOW_NODE_TYPE.APPROVAL; // "approval"
+WORKFLOW_NODE_TYPE.CUSTOM; // "custom"
 WORKFLOW_NODE_SLOT; // "workflow"
 ```
 

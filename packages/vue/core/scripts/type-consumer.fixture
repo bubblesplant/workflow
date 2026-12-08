@@ -24,12 +24,14 @@ const props: Parameters<typeof Designer<BusinessConfig>>[0] = {
   id: "consumer",
   nodes,
   readonly: true,
+  initialZoom: 0.8,
   onNodeClick(event: WorkflowNodeClickEvent) {
     event.id.toUpperCase();
   },
 };
 
 h(Designer<BusinessConfig>, props);
+h(Designer<BusinessConfig>, { ...props, initialZoom: undefined });
 h(CommonCard, { title: "审批", selected: true });
 h(StartCard, { label: "开始" });
 h(EndCard, { label: "结束" });

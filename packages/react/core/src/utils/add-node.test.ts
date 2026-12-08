@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { WorkflowNode, WorkflowNodeType } from "../types";
-import { insertNode, isInsideLoop } from "./add-node";
+import { getAddNodeGroups, insertNode, isInsideLoop } from "./add-node";
 import { autoCalEdge } from "./auto-cal-edge";
 import { autoLayoutNodePosition } from "./auto-layout-node-position";
 import { WORKFLOW_EDGE_TYPE, WORKFLOW_NODE_SLOT, WORKFLOW_NODE_TYPE } from "./constant";
@@ -17,32 +17,73 @@ function initialNodes(): WorkflowNode[] {
   ];
 }
 
-describe("insertNode", () => {
-  it.each([WORKFLOW_NODE_TYPE.APPROVAL, WORKFLOW_NODE_TYPE.FILL, WORKFLOW_NODE_TYPE.COPY] as const)(
-    "在指定入口后插入 %s，保留前后的添加入口",
-    (type) => {
-      const nodes = insertNode(initialNodes(), "add", { type, label: "新节点" });
-      expect(nodes[2]?.position).toBeUndefined();
-      const result = autoLayoutNodePosition(nodes);
+describe("添加菜单分组", () => {
+  it("默认显示当前位置支持的类型，自定义节点位于最后一组", () => {
+    const groups = getAddNodeGroups();
 
-      expect(result.map((entry) => entry.data?.type)).toEqual([
-        WORKFLOW_NODE_TYPE.START,
-        WORKFLOW_NODE_TYPE.ADD,
-        type,
-        WORKFLOW_NODE_TYPE.ADD,
-        WORKFLOW_NODE_TYPE.END,
-      ]);
-      expect(result[1]?.id).toBe("add");
-      expect(result[2]).toMatchObject({
-        type: WORKFLOW_NODE_SLOT,
-        data: { type, label: "新节点" },
-      });
-      expect(result[2]?.parentNode).toBeUndefined();
-      expect(result[3]?.parentNode).toBeUndefined();
-      expect(result[0]?.position).toEqual({ x: 250, y: 100 });
-      expect(result[4]?.position.y).toBeGreaterThan(result[2]?.position.y ?? 0);
-    },
-  );
+    expect(groups.map(({ label }) => label)).toEqual(["普通节点", "条件", "循环与退出", "其他"]);
+    expect(groups.flatMap(({ options }) => options.map(({ type }) => type))).toEqual([
+      WORKFLOW_NODE_TYPE.APPROVAL,
+      WORKFLOW_NODE_TYPE.FILL,
+      WORKFLOW_NODE_TYPE.COPY,
+      WORKFLOW_NODE_TYPE.CONDITION_BRANCH,
+      WORKFLOW_NODE_TYPE.LOOP,
+      WORKFLOW_NODE_TYPE.CUSTOM,
+    ]);
+  });
+
+  it("沿用菜单顺序，省略没有可用选项的分组", () => {
+    const groups = getAddNodeGroups([WORKFLOW_NODE_TYPE.CUSTOM, WORKFLOW_NODE_TYPE.APPROVAL], true);
+
+    expect(groups.map(({ label }) => label)).toEqual(["普通节点", "其他"]);
+    expect(groups.flatMap(({ options }) => options.map(({ type }) => type))).toEqual([
+      WORKFLOW_NODE_TYPE.APPROVAL,
+      WORKFLOW_NODE_TYPE.CUSTOM,
+    ]);
+    expect(getAddNodeGroups([], true)).toEqual([]);
+  });
+
+  it("循环配置也控制退出选项，循环外只提供循环", () => {
+    const addableNodeTypes = [WORKFLOW_NODE_TYPE.LOOP] as const;
+
+    expect(getAddNodeGroups(addableNodeTypes)[0]?.options.map(({ type }) => type)).toEqual([
+      WORKFLOW_NODE_TYPE.LOOP,
+    ]);
+    expect(getAddNodeGroups(addableNodeTypes, true)[0]?.options.map(({ type }) => type)).toEqual([
+      WORKFLOW_NODE_TYPE.LOOP,
+      WORKFLOW_NODE_TYPE.EXIT_LOOP,
+    ]);
+  });
+});
+
+describe("insertNode", () => {
+  it.each([
+    WORKFLOW_NODE_TYPE.APPROVAL,
+    WORKFLOW_NODE_TYPE.FILL,
+    WORKFLOW_NODE_TYPE.COPY,
+    WORKFLOW_NODE_TYPE.CUSTOM,
+  ] as const)("在指定入口后插入 %s，保留前后的添加入口", (type) => {
+    const nodes = insertNode(initialNodes(), "add", { type, label: "新节点" });
+    expect(nodes[2]?.position).toBeUndefined();
+    const result = autoLayoutNodePosition(nodes);
+
+    expect(result.map((entry) => entry.data?.type)).toEqual([
+      WORKFLOW_NODE_TYPE.START,
+      WORKFLOW_NODE_TYPE.ADD,
+      type,
+      WORKFLOW_NODE_TYPE.ADD,
+      WORKFLOW_NODE_TYPE.END,
+    ]);
+    expect(result[1]?.id).toBe("add");
+    expect(result[2]).toMatchObject({
+      type: WORKFLOW_NODE_SLOT,
+      data: { type, label: "新节点" },
+    });
+    expect(result[2]?.parentNode).toBeUndefined();
+    expect(result[3]?.parentNode).toBeUndefined();
+    expect(result[0]?.position).toEqual({ x: 250, y: 100 });
+    expect(result[4]?.position.y).toBeGreaterThan(result[2]?.position.y ?? 0);
+  });
 
   it("条件分支自带普通条件和兜底条件，各有内部入口并汇入分支后的入口", () => {
     const result = insertNode(initialNodes(), "add", {

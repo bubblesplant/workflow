@@ -5,7 +5,7 @@ interface NodeConfig {
   type: WorkflowNodeType;
   label: string;
   color: string;
-  icon: string;
+  icon: string | undefined;
 }
 
 const approvalConfig = {
@@ -29,6 +29,12 @@ export const WORKFLOW_NODE_CONFIG = {
     label: "抄送",
     color: "linear-gradient(135deg, #e77b9a 0%, #cf5d86 100%)",
     icon: "抄",
+  },
+  [WORKFLOW_NODE_TYPE.CUSTOM]: {
+    type: WORKFLOW_NODE_TYPE.CUSTOM,
+    label: "自定义节点",
+    color: "linear-gradient(135deg, #28768d 0%, #1b506c 100%)",
+    icon: undefined,
   },
   [WORKFLOW_NODE_TYPE.CONDITION_BRANCH]: {
     type: WORKFLOW_NODE_TYPE.CONDITION_BRANCH,
@@ -77,4 +83,5 @@ export const WORKFLOW_NODE_GROUPS = [
     label: "循环与退出",
     options: [WORKFLOW_NODE_CONFIG.loop, WORKFLOW_NODE_CONFIG[WORKFLOW_NODE_TYPE.EXIT_LOOP]],
   },
+  { label: "其他", options: [WORKFLOW_NODE_CONFIG.custom] },
 ] as const;

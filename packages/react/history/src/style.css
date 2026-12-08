@@ -95,7 +95,7 @@
 .workflow-react-history__item,
 .workflow-react-history__dot,
 .workflow-react-history__status {
-  --record-color: var(--workflow-history-pending, #758096);
+  --record-color: var(--workflow-history-pending, #68758a);
 }
 
 .workflow-react-history__item {
@@ -148,10 +148,9 @@
   place-items: center;
   width: 13px;
   height: 13px;
-  border: 1px solid currentColor;
   border-radius: 50%;
-  background: #fff;
-  color: var(--record-color);
+  background: var(--record-color);
+  color: #fff;
   font-size: 11px;
   line-height: 1;
 }
@@ -247,10 +246,10 @@
 
 .workflow-react-history__status {
   padding: 1px 8px;
-  border: 1px solid color-mix(in srgb, var(--record-color) 24%, white);
+  border: 1px solid var(--record-color);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--record-color) 7%, white);
-  color: var(--record-color);
+  background: var(--record-color);
+  color: #fff;
   font-size: 12px;
 }
 

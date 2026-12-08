@@ -46,37 +46,40 @@ function nestedNodes(): WorkflowNode[] {
 }
 
 describe("FlowGram 文档适配", () => {
-  it("完整保留可序列化业务字段，并隔离画布对嵌套配置的修改", () => {
-    const config = {
-      approverIds: ["user-1"],
-      threshold: 0,
-      enabled: false,
-      extra: { notes: "中文", empty: null },
-    };
-    const nodes: WorkflowNode<typeof config>[] = [
-      {
-        id: "approval",
-        type: "workflow",
-        deletable: false,
-        position: { x: 125, y: 40 },
-        data: { type: "approval", label: "经理审批", description: "金额达到阈值", config },
-      },
-    ];
-    const before = structuredClone(nodes);
-    const document = toFlowGramDocument(nodes);
-    const rendered = document.nodes[0]!;
-    expect(rendered).toEqual({
-      id: toEngineNodeId("approval"),
-      type: "approval",
-      data: nodes[0]!.data,
-      blocks: [],
-    });
-    expect(rendered.data).not.toBe(nodes[0]!.data);
-    expect(rendered.data!.config).not.toBe(config);
-    rendered.data!.config.approverIds.push("user-2");
-    rendered.data!.config.extra.notes = "画布内部更新";
-    expect(nodes).toEqual(before);
-  });
+  it.each([WORKFLOW_NODE_TYPE.APPROVAL, WORKFLOW_NODE_TYPE.CUSTOM])(
+    "%s 完整保留可序列化业务字段，并隔离画布对嵌套配置的修改",
+    (type) => {
+      const config = {
+        approverIds: ["user-1"],
+        threshold: 0,
+        enabled: false,
+        extra: { notes: "中文", empty: null },
+      };
+      const nodes: WorkflowNode<typeof config>[] = [
+        {
+          id: "business",
+          type: "workflow",
+          deletable: false,
+          position: { x: 125, y: 40 },
+          data: { type, label: "材料核验", description: "核对申报材料与附件", config },
+        },
+      ];
+      const before = structuredClone(nodes);
+      const document = toFlowGramDocument(nodes);
+      const rendered = document.nodes[0]!;
+      expect(rendered).toEqual({
+        id: toEngineNodeId("business"),
+        type,
+        data: nodes[0]!.data,
+        blocks: [],
+      });
+      expect(rendered.data).not.toBe(nodes[0]!.data);
+      expect(rendered.data!.config).not.toBe(config);
+      rendered.data!.config.approverIds.push("user-2");
+      rendered.data!.config.extra.notes = "画布内部更新";
+      expect(nodes).toEqual(before);
+    },
+  );
 
   it("冻结输入与坐标后仍可转换，不向业务模型写入布局和引擎字段", () => {
     const nodes = nestedNodes();

@@ -1,4 +1,4 @@
-import { createRenderer, defineComponent, h, nextTick, shallowReactive } from "vue";
+import { createRenderer, defineComponent, h, nextTick, ref, shallowReactive } from "vue";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type {
   NodeData,
@@ -24,14 +24,24 @@ interface FlowState {
   zoomOnScroll?: boolean;
 }
 
-const { renderFlow, nodeEvents } = vi.hoisted(() => ({
+const { renderFlow, nodeEvents, fitView } = vi.hoisted(() => ({
   renderFlow: vi.fn(),
   nodeEvents: new Map<NodeData, NodeEmit>(),
+  fitView: vi.fn().mockResolvedValue(true),
 }));
+const viewportReady = ref(true);
+const nodesMeasured = ref(true);
 
 vi.mock("@vue-flow/core", async () => {
-  const { defineComponent, h } = await import("vue");
+  const { computed, defineComponent, h, ref } = await import("vue");
   return {
+    useNodesInitialized: () => nodesMeasured,
+    useVueFlow: () => ({
+      fitView,
+      minZoom: ref(0.5),
+      maxZoom: ref(2),
+      viewportHelper: computed(() => ({ viewportInitialized: viewportReady.value })),
+    }),
     VueFlow: defineComponent({
       props: [
         "nodes",
@@ -91,15 +101,18 @@ const mountedRoots: object[] = [];
 afterEach(() => {
   for (const root of mountedRoots.splice(0)) renderer.render(null, root);
   nodeEvents.clear();
+  viewportReady.value = true;
+  nodesMeasured.value = true;
   vi.clearAllMocks();
 });
 
-function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean) {
+function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean, initialZoom?: number) {
   const props = shallowReactive<{
     nodes: VueFlowNodeProps[];
     readonly?: boolean;
     addableNodeTypes?: readonly WorkflowAddableNodeType[];
-  }>({ nodes, ...(readonly === undefined ? {} : { readonly }) });
+    initialZoom?: number;
+  }>({ nodes, initialZoom, ...(readonly === undefined ? {} : { readonly }) });
   const onUpdate = vi.fn((value: VueFlowNodeProps[]) => {
     props.nodes = value;
   });
@@ -115,6 +128,7 @@ function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean) {
             nodes: props.nodes,
             readonly: props.readonly,
             addableNodeTypes: props.addableNodeTypes,
+            initialZoom: props.initialZoom,
             "onUpdate:nodes": onUpdate,
             onNodeClick,
           }),
@@ -324,5 +338,51 @@ describe("Designer 可添加节点", () => {
       data: exitOption,
     });
     expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Designer 初始缩放", () => {
+  it("等待首批节点测量，响应缩放参数变化并保留节点编辑时的视口", async () => {
+    viewportReady.value = false;
+    nodesMeasured.value = false;
+    const { props } = mountDesigner([], undefined, 0.8);
+    viewportReady.value = true;
+    await nextTick();
+    expect(fitView).not.toHaveBeenCalled();
+
+    props.nodes = createDefaultNodes();
+    nodesMeasured.value = true;
+    await nextTick();
+    expect(fitView).toHaveBeenLastCalledWith({ minZoom: 0.8, maxZoom: 0.8 });
+
+    props.initialZoom = 0.6;
+    await nextTick();
+    expect(fitView).toHaveBeenLastCalledWith({ minZoom: 0.6, maxZoom: 0.6 });
+
+    const add = emitFrom(findNode(props.nodes, WORKFLOW_NODE_TYPE.ADD));
+    add("addNode", { type: WORKFLOW_NODE_TYPE.APPROVAL, label: "审批" });
+    nodesMeasured.value = false;
+    await nextTick();
+    nodesMeasured.value = true;
+    await nextTick();
+    expect(fitView).toHaveBeenCalledTimes(2);
+
+    props.initialZoom = undefined;
+    await nextTick();
+    expect(fitView).toHaveBeenCalledTimes(3);
+    expect(fitView).toHaveBeenLastCalledWith();
+  });
+
+  it("无效比例使用自动适配，有效比例限制在画布支持范围内", async () => {
+    const { props } = mountDesigner(createDefaultNodes(), undefined, Number.NaN);
+    expect(fitView).toHaveBeenLastCalledWith();
+
+    props.initialZoom = 0.2;
+    await nextTick();
+    expect(fitView).toHaveBeenLastCalledWith({ minZoom: 0.5, maxZoom: 0.5 });
+
+    props.initialZoom = 3;
+    await nextTick();
+    expect(fitView).toHaveBeenLastCalledWith({ minZoom: 2, maxZoom: 2 });
   });
 });
