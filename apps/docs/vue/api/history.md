@@ -322,7 +322,7 @@ function openAttachment({ attachment, event }: WorkflowHistoryAttachmentEvent) {
 | `--workflow-history-primary`    | `#4269d4` | 主题色、操作按钮与 `info` 状态 |
 | `--workflow-history-success`    | `#22835e` | 通过状态                       |
 | `--workflow-history-processing` | `#926b13` | 处理中状态                     |
-| `--workflow-history-pending`    | `#758096` | 待处理状态                     |
+| `--workflow-history-pending`    | `#68758a` | 待处理状态                     |
 | `--workflow-history-reject`     | `#bc4747` | 拒绝状态                       |
 | `--workflow-history-text`       | `#303d53` | 正文颜色                       |
 | `--workflow-history-muted`      | `#68758a` | 次要文本颜色                   |

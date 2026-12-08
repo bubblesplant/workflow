@@ -3,7 +3,10 @@ import {
   Designer,
   EndCard,
   StartCard,
+  WORKFLOW_NODE_TYPE,
   createDefaultNodes,
+  type DesignerProps,
+  type WorkflowAddableNodeType,
   type WorkflowNode,
   type WorkflowNodeClickEvent,
 } from "@bubblesjs/workflow-react-core";
@@ -14,10 +17,17 @@ interface BusinessConfig {
 }
 
 const nodes: WorkflowNode<BusinessConfig>[] = createDefaultNodes<BusinessConfig>();
-const props: Parameters<typeof Designer<BusinessConfig>>[0] = {
+const addableNodeTypes: readonly WorkflowAddableNodeType[] = [
+  WORKFLOW_NODE_TYPE.APPROVAL,
+  WORKFLOW_NODE_TYPE.CUSTOM,
+  WORKFLOW_NODE_TYPE.LOOP,
+] as const;
+const props: DesignerProps<BusinessConfig> = {
   id: "consumer",
   nodes,
+  initialZoom: 0.8,
   readonly: true,
+  addableNodeTypes,
   onNodesChange(nextNodes) {
     const ids: string[] | undefined = nextNodes[0]?.data?.config?.approverIds;
     void ids;
@@ -35,3 +45,7 @@ createElement(EndCard, { label: "结束" });
 // @ts-expect-error 业务配置的泛型不能退化为 any。
 const invalidNodes: WorkflowNode<BusinessConfig>[] = createDefaultNodes<{ approverIds: number[] }>();
 void invalidNodes;
+
+// @ts-expect-error 使用循环配置启用循环内部的退出选项。
+const invalidNodeType: WorkflowAddableNodeType = WORKFLOW_NODE_TYPE.EXIT_LOOP;
+void invalidNodeType;

@@ -53,6 +53,8 @@ export function WorkflowEditor() {
 
 `createDefaultNodes()` 每次返回新的开始、添加入口和结束节点。从画布的“+”入口插入业务节点后，组件通过 `onNodesChange` 返回新的完整数组。父组件需回写此数组，编辑结果才会保留。
 
+在菜单的「其他」分组中可插入[自定义节点](./nodes#自定义节点)。如果应用只允许添加部分节点类型，可传入 [`addableNodeTypes`](../api/designer#限制可添加的节点)。
+
 ## 只读展示
 
 ```tsx

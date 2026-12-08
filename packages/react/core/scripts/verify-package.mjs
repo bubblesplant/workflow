@@ -22,6 +22,7 @@ for (const module of [await import(manifest.name), require(manifest.name)]) {
   assert.equal(typeof module.Designer, "function", "ESM / CJS 入口应导出 Designer");
   assert.equal(typeof module.CommonCard, "function", "应导出 CommonCard");
   assert.equal(typeof module.createDefaultNodes, "function", "应导出节点初始化方法");
+  assert.equal(module.WORKFLOW_NODE_TYPE.CUSTOM, "custom", "应导出自定义节点类型");
   const nodes = module.createDefaultNodes();
   assert.equal(nodes.length, 3, "初始工作流应包含开始、添加和结束节点");
   assert.notEqual(nodes[0].data, module.createDefaultNodes()[0].data, "初始数据应相互独立");

@@ -6,14 +6,19 @@ import {
   RollbackOutlined,
   SaveOutlined,
 } from "@ant-design/icons";
-import { Alert, App as AntdApp, Button, Form, Input, Modal, Switch } from "antd";
+import { Alert, App as AntdApp, Button, Checkbox, Form, Input, Modal } from "antd";
 import {
   Designer,
   createDefaultNodes,
+  type WorkflowAddableNodeType,
   type WorkflowNode,
   type WorkflowNodeClickEvent,
 } from "@bubblesjs/workflow-react-core";
-import { createDesignerNodes, type BusinessConfig } from "../data/designer";
+import {
+  createDesignerNodes,
+  designerNodeTypeOptions,
+  type BusinessConfig,
+} from "../data/designer";
 import { DRAFT_STORAGE_KEY, parseWorkflowDraft } from "../utils/draft";
 
 export function DesignerPlayground() {
@@ -22,6 +27,10 @@ export function DesignerPlayground() {
   const [nodes, setNodes] = useState(createDesignerNodes);
   const [canvasVersion, setCanvasVersion] = useState(0);
   const [readonly, setReadonly] = useState(false);
+  const [initialZoom, setInitialZoom] = useState<number | undefined>(0.8);
+  const [addableNodeTypes, setAddableNodeTypes] = useState<WorkflowAddableNodeType[]>(() =>
+    designerNodeTypeOptions.map(({ value }) => value),
+  );
   const [selectedId, setSelectedId] = useState("");
   const [draftLabel, setDraftLabel] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
@@ -92,7 +101,7 @@ export function DesignerPlayground() {
       ),
     );
     setConfigError("");
-    showFeedback("节点配置已保存，预览已同步。");
+    showFeedback("节点配置已保存。");
   }
 
   function saveDraft() {
@@ -153,39 +162,58 @@ export function DesignerPlayground() {
   return (
     <main className="designer-playground">
       {modalContextHolder}
-      <div className="workflow-views">
-        <section className="workflow-panel" aria-label="流程编辑">
-          <header className="workflow-panel__header">
-            <h2>流程编辑</h2>
-            <p>{readonly ? "已开启只读模式" : "添加节点或点击卡片编辑配置"}</p>
-          </header>
-          <div className="workflow-panel__canvas">
-            <Designer
-              key={canvasVersion}
-              id="react-workflow-designer"
-              nodes={nodes}
-              onNodesChange={updateNodes}
-              readonly={readonly}
-              onNodeClick={selectNode}
-            />
-          </div>
-        </section>
-        <section className="workflow-panel" aria-label="只读预览">
-          <header className="workflow-panel__header">
-            <h2>只读预览</h2>
-            <p>实时同步流程结构与节点配置</p>
-          </header>
-          <div className="workflow-panel__canvas">
-            <Designer key={canvasVersion} id="react-workflow-preview" nodes={nodes} readonly />
-          </div>
-        </section>
-      </div>
+      <header className="designer-toolbar">
+        <Checkbox checked={readonly} onChange={(event) => setReadonly(event.target.checked)}>
+          只读模式
+        </Checkbox>
+        <label>
+          缩放设定{" "}
+          <select
+            value={initialZoom ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              setInitialZoom(value === "" ? undefined : Number(value));
+            }}
+          >
+            <option value="">自动适配</option>
+            <option value="0.6">60%</option>
+            <option value="0.8">80%</option>
+            <option value="1">100%</option>
+          </select>
+        </label>
+        <fieldset className="node-types" aria-describedby="react-workflow-exit-loop-note">
+          <legend>「＋」菜单的节点类型</legend>
+          <Checkbox.Group<WorkflowAddableNodeType>
+            className="node-types__options"
+            options={designerNodeTypeOptions}
+            value={addableNodeTypes}
+            onChange={setAddableNodeTypes}
+          />
+          <p id="react-workflow-exit-loop-note">
+            勾选「循环」后，循环内的「＋」菜单也会显示「退出循环」。
+          </p>
+        </fieldset>
+      </header>
+      <section className="workflow-panel" aria-labelledby="react-workflow-canvas-title">
+        <header className="workflow-panel__header">
+          <h2 id="react-workflow-canvas-title">流程画布</h2>
+          <p>{readonly ? "已开启只读模式" : "添加节点或点击卡片编辑配置"}</p>
+        </header>
+        <div className="workflow-panel__canvas">
+          <Designer
+            key={canvasVersion}
+            id="react-workflow-designer"
+            nodes={nodes}
+            onNodesChange={updateNodes}
+            readonly={readonly}
+            initialZoom={initialZoom}
+            addableNodeTypes={addableNodeTypes}
+            onNodeClick={selectNode}
+          />
+        </div>
+      </section>
       <aside className="configuration" aria-label="节点业务配置">
         <h1>节点业务配置</h1>
-        <label className="readonly-toggle">
-          <Switch checked={readonly} onChange={setReadonly} aria-label="只读模式" />
-          只读模式
-        </label>
         <div className="scenario-actions" role="group" aria-label="切换演示流程">
           <Button
             size="small"

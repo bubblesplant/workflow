@@ -1,17 +1,34 @@
-import type { NodeData, WorkflowNode, WorkflowNodeType } from "../types";
+import type { NodeData, WorkflowAddableNodeType, WorkflowNode, WorkflowNodeType } from "../types";
 import { WORKFLOW_NODE_SLOT, WORKFLOW_NODE_TYPE } from "./constant";
+import { WORKFLOW_NODE_GROUPS } from "./node-config";
 
-export type AddableNodeType =
-  | typeof WORKFLOW_NODE_TYPE.APPROVAL
-  | typeof WORKFLOW_NODE_TYPE.FILL
-  | typeof WORKFLOW_NODE_TYPE.COPY
-  | typeof WORKFLOW_NODE_TYPE.CONDITION_BRANCH
-  | typeof WORKFLOW_NODE_TYPE.LOOP
-  | typeof WORKFLOW_NODE_TYPE.EXIT_LOOP;
+export type AddableNodeType = WorkflowAddableNodeType | typeof WORKFLOW_NODE_TYPE.EXIT_LOOP;
 
 export interface AddNodeOption {
   type: AddableNodeType;
   label: string;
+}
+
+export function isAddNodeTypeEnabled(
+  type: AddNodeOption["type"],
+  addableNodeTypes?: readonly WorkflowAddableNodeType[],
+): boolean {
+  const configuredType = type === WORKFLOW_NODE_TYPE.EXIT_LOOP ? WORKFLOW_NODE_TYPE.LOOP : type;
+  return addableNodeTypes?.includes(configuredType) ?? true;
+}
+
+export function getAddNodeGroups(
+  addableNodeTypes?: readonly WorkflowAddableNodeType[],
+  allowExitLoop = false,
+) {
+  return WORKFLOW_NODE_GROUPS.map((group) => ({
+    ...group,
+    options: group.options.filter(
+      ({ type }) =>
+        isAddNodeTypeEnabled(type, addableNodeTypes) &&
+        (type !== WORKFLOW_NODE_TYPE.EXIT_LOOP || allowExitLoop),
+    ),
+  })).filter(({ options }) => options.length > 0);
 }
 
 type CreateNode<TConfig> = (
@@ -99,6 +116,7 @@ const insertHandlers = {
   [WORKFLOW_NODE_TYPE.APPROVAL]: addCommonNode,
   [WORKFLOW_NODE_TYPE.FILL]: addCommonNode,
   [WORKFLOW_NODE_TYPE.COPY]: addCommonNode,
+  [WORKFLOW_NODE_TYPE.CUSTOM]: addCommonNode,
   [WORKFLOW_NODE_TYPE.CONDITION_BRANCH]: addConditionBranchNode,
   [WORKFLOW_NODE_TYPE.LOOP]: addLoopNode,
   [WORKFLOW_NODE_TYPE.EXIT_LOOP]: addExitLoopNode,

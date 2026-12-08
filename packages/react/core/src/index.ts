@@ -6,7 +6,13 @@ export {
   type CommonCardProps,
   type TerminalCardProps,
 } from "./components/Card";
-export type { NodeData, WorkflowNode, WorkflowNodeType, WorkflowNodeClickEvent } from "./types";
+export type {
+  NodeData,
+  WorkflowAddableNodeType,
+  WorkflowNode,
+  WorkflowNodeType,
+  WorkflowNodeClickEvent,
+} from "./types";
 export { createDefaultNodes } from "./utils/defaultNode";
 export { WORKFLOW_NODE_TYPE, WORKFLOW_NODE_SLOT } from "./utils/constant";
 export {

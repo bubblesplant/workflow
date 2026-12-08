@@ -7,6 +7,7 @@ export const WORKFLOW_NODE_TYPE = {
   CONDITION: "condition",
   FILL: "fill",
   COPY: "copy",
+  CUSTOM: "custom",
   CONDITION_BRANCH: "condition-branch",
   LOOP: "loop",
   EXIT_LOOP: "exit-loop",

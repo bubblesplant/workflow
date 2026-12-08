@@ -1,6 +1,6 @@
 # React 节点卡片
 
-卡片可独立使用，不包含流程编排能力，也不会自动成为 `Designer` 的自定义节点。
+这些卡片可在业务界面独立使用。`Designer` 中的「自定义节点」使用设计器提供的卡片，展示应用设置的标题和说明。参见[自定义节点](../guide/nodes#自定义节点)。
 
 ```tsx
 import { StartCard, EndCard, CommonCard } from "@bubblesjs/workflow-react-core";

@@ -2,6 +2,7 @@ import { useNodeRender } from "@flowgram.ai/fixed-layout-editor";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Tooltip } from "antd";
 import { CommonCard, EndCard, StartCard } from "../Card";
+import { WORKFLOW_NODE_TYPE } from "../../utils/constant";
 import { canDeleteNode } from "../../utils/delete-node";
 import { WORKFLOW_NODE_CONFIG } from "../../utils/node-config";
 import { AddNode } from "./AddNode";
@@ -62,6 +63,7 @@ export function WorkflowNodeRenderer() {
     );
   }
   const config = WORKFLOW_NODE_CONFIG[data.type];
+  const isCustom = data.type === WORKFLOW_NODE_TYPE.CUSTOM;
   const title = data.isDefaultCondition
     ? "其他"
     : data.type === "condition" && data.conditionIndex
@@ -69,14 +71,19 @@ export function WorkflowNodeRenderer() {
       : data.label || config.label;
   const description =
     data.description ??
-    (data.isDefaultCondition ? "未满足其他条件时进入此分支" : `请设置${config.label}`);
+    (data.isDefaultCondition
+      ? "未满足其他条件时进入此分支"
+      : isCustom
+        ? ""
+        : `请设置${config.label}`);
   return (
     <div onPointerDown={(event) => event.stopPropagation()}>
       <CommonCard
         title={title}
         description={description}
         color={config.color}
-        icon={<NodeIcon type={data.type} />}
+        icon={config.icon ? <NodeIcon type={data.type} /> : undefined}
+        className={isCustom ? "workflow-react-card--custom" : undefined}
         readonly={readonly}
         selected={workflow.selectedId === source.id}
         deletable={deletable}

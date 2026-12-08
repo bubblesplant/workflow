@@ -13,7 +13,7 @@ import {
 } from "@flowgram.ai/fixed-layout-editor";
 import type { DesignerProps } from "./index";
 import { canDeleteNode, removeNode } from "../../utils/delete-node";
-import { insertConditionBranch, insertNode } from "../../utils/add-node";
+import { insertConditionBranch, insertNode, isAddNodeTypeEnabled } from "../../utils/add-node";
 import { toFlowGramDocument } from "./document";
 import { nodeRegistries } from "./registries";
 import { WorkflowContext, type WorkflowController } from "./context";
@@ -27,13 +27,22 @@ export default function FlowGramCanvas<TConfig>(props: DesignerProps<TConfig>) {
   const context = useRef<FixedLayoutPluginContext | null>(null);
   const [modal, modalContextHolder] = Modal.useModal();
   const [selectedId, setSelectedId] = useState("");
+  const [renderedContext, setRenderedContext] = useState<FixedLayoutPluginContext | null>(null);
+  const appliedViewport = useRef<{
+    context: FixedLayoutPluginContext;
+    zoom: number | undefined;
+  } | null>(null);
   const document = useMemo(
     () => toFlowGramDocument(props.nodes, props.readonly),
     [props.nodes, props.readonly],
   );
   const initialDocument = useRef(document);
-  const initialFit = useRef(false);
-  const initialFitFrame = useRef<number | null>(null);
+  const hasNodes = document.nodes.length > 0;
+  const { initialZoom } = props;
+  const requestedZoom =
+    typeof initialZoom === "number" && Number.isFinite(initialZoom) && initialZoom > 0
+      ? initialZoom
+      : undefined;
   const options = useMemo<FixedLayoutProps>(
     () => ({
       initialData: initialDocument.current,
@@ -73,22 +82,8 @@ export default function FlowGramCanvas<TConfig>(props: DesignerProps<TConfig>) {
         context.current = ctx;
         ctx.document.fromJSON(toFlowGramDocument(latest.current.nodes, latest.current.readonly));
       },
-      onAllLayersRendered: (ctx) => {
-        if (initialFit.current || initialFitFrame.current !== null) return;
-        // 图层首次挂载后，节点 Portal 才会写入实测尺寸；下一帧刷新布局再计算视口。
-        initialFitFrame.current = requestAnimationFrame(() => {
-          initialFitFrame.current = null;
-          if (context.current !== ctx || ctx.document.disposed || ctx.playground.disposed) return;
-          ctx.document.transformer.refresh();
-          initialFit.current = true;
-          void ctx.tools.fitView(false);
-        });
-      },
+      onAllLayersRendered: setRenderedContext,
       onDispose: () => {
-        if (initialFitFrame.current !== null) {
-          cancelAnimationFrame(initialFitFrame.current);
-          initialFitFrame.current = null;
-        }
         context.current = null;
       },
     }),
@@ -100,19 +95,54 @@ export default function FlowGramCanvas<TConfig>(props: DesignerProps<TConfig>) {
     if (ctx && !ctx.document.disposed) ctx.document.fromJSON(document);
   }, [document]);
 
-  useEffect(
-    () => () => {
-      if (initialFitFrame.current !== null) {
-        cancelAnimationFrame(initialFitFrame.current);
-        initialFitFrame.current = null;
+  useEffect(() => {
+    const ctx = renderedContext;
+    if (!ctx || !hasNodes) return;
+    if (
+      appliedViewport.current?.context === ctx &&
+      appliedViewport.current.zoom === requestedZoom
+    ) {
+      return;
+    }
+
+    const applyViewport = () => {
+      if (context.current !== ctx || ctx.document.disposed || ctx.playground.disposed) return;
+      const config = ctx.playground.config;
+      const { width, height, minZoom, maxZoom } = config.config;
+      if (!width || !height) return;
+
+      resizeListener.dispose();
+      ctx.document.transformer.refresh();
+      appliedViewport.current = { context: ctx, zoom: requestedZoom };
+      if (requestedZoom === undefined) {
+        void ctx.tools.fitView(false);
+        return;
       }
-    },
-    [],
-  );
+
+      void config.scrollToView({
+        bounds: ctx.document.root.bounds,
+        zoom: Math.min(Math.max(requestedZoom, minZoom), maxZoom),
+        scrollToCenter: true,
+        easing: false,
+      });
+    };
+
+    // 下一帧取节点的实测尺寸。初始隐藏的画布在第一次取得尺寸时再计算。
+    let frame = requestAnimationFrame(applyViewport);
+    const resizeListener = ctx.playground.onResize(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(applyViewport);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeListener.dispose();
+    };
+  }, [renderedContext, hasNodes, requestedZoom]);
 
   const controller: WorkflowController = {
     nodes: props.nodes,
     readonly: Boolean(props.readonly),
+    addableNodeTypes: props.addableNodeTypes,
     selectedId,
     select(id) {
       if (latest.current.readonly) return;
@@ -123,7 +153,8 @@ export default function FlowGramCanvas<TConfig>(props: DesignerProps<TConfig>) {
     },
     insert(id, option) {
       const current = latest.current;
-      if (!current.readonly) current.onNodesChange?.(insertNode(current.nodes, id, option));
+      if (current.readonly || !isAddNodeTypeEnabled(option.type, current.addableNodeTypes)) return;
+      current.onNodesChange?.(insertNode(current.nodes, id, option));
     },
     addBranch(id) {
       const current = latest.current;

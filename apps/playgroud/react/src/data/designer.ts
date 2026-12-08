@@ -1,6 +1,19 @@
-import type { WorkflowNode } from "@bubblesjs/workflow-react-core";
+import {
+  WORKFLOW_NODE_TYPE,
+  type WorkflowAddableNodeType,
+  type WorkflowNode,
+} from "@bubblesjs/workflow-react-core";
 
 export type BusinessConfig = Record<string, unknown>;
+
+export const designerNodeTypeOptions = [
+  { value: WORKFLOW_NODE_TYPE.APPROVAL, label: "审批" },
+  { value: WORKFLOW_NODE_TYPE.FILL, label: "填写" },
+  { value: WORKFLOW_NODE_TYPE.COPY, label: "抄送" },
+  { value: WORKFLOW_NODE_TYPE.CONDITION_BRANCH, label: "条件分支" },
+  { value: WORKFLOW_NODE_TYPE.LOOP, label: "循环" },
+  { value: WORKFLOW_NODE_TYPE.CUSTOM, label: "自定义节点" },
+] satisfies { value: WorkflowAddableNodeType; label: string }[];
 
 export function createDesignerNodes(): WorkflowNode<BusinessConfig>[] {
   return [

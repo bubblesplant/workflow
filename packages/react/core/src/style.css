@@ -130,6 +130,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.workflow-react-card--custom .workflow-react-card__title {
+  font-weight: 700;
+}
 .workflow-react-card__body {
   display: flex;
   flex: 1;
@@ -225,44 +228,56 @@
 }
 .workflow-react-add__menu {
   box-sizing: border-box;
-  width: min(256px, calc(100vw - 48px));
-  padding: 4px;
+  width: min(196px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   color: #465675;
 }
 .workflow-react-add__menu p {
-  margin: 0 0 8px;
+  margin: 0 8px 2px;
   font-size: 12px;
+  line-height: 20px;
   color: #75829b;
 }
+.workflow-react-add__menu .workflow-react-add__title {
+  margin-bottom: 10px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
 .workflow-react-add__menu > div + div {
-  margin-top: 14px;
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid #eef0f5;
 }
 .workflow-react-add__options {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
 }
 .workflow-react-add__options button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 8px;
-  border: 1px solid #e5e9f0;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
   border-radius: 4px;
-  background: #fff;
+  background: transparent;
   color: inherit;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-  white-space: nowrap;
+  text-align: left;
 }
 .workflow-react-add__options button:hover {
-  border-color: #5075dc;
-  background: #f3f6fc;
+  background: #f5f7fb;
+}
+.workflow-react-add__options button:focus-visible {
+  outline-offset: -2px;
 }
 .workflow-react-add__options button > span {
   display: grid;
+  flex: none;
   place-items: center;
   width: 22px;
   height: 22px;
