@@ -7,6 +7,7 @@ export type {
   WorkflowNode,
   WorkflowNodeType,
   WorkflowAddableNodeType,
+  WorkflowInitialViewport,
   WorkflowNodeClickEvent,
 } from "./types";
 export { createDefaultNodes } from "./utils/defaultNode";
