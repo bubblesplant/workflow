@@ -10,6 +10,15 @@ export type WorkflowAddableNodeType = Exclude<
   typeof WORKFLOW_NODE_TYPE.EXIT_LOOP
 >;
 
+export interface WorkflowInitialViewport {
+  /** 水平像素偏移，或按流程边界对齐。 */
+  x?: number | `${number}%` | "left" | "center" | "right" | undefined;
+  /** 垂直像素偏移，或按流程边界对齐。 */
+  y?: number | `${number}%` | "top" | "center" | "bottom" | undefined;
+  /** 缩放倍数，省略时使用 initialZoom 或自动适配。 */
+  zoom?: number | undefined;
+}
+
 export interface NodeData<TConfig = unknown> {
   type: WorkflowNodeType;
   label: string;

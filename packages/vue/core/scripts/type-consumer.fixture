@@ -5,6 +5,7 @@ import {
   StartCard,
   createDefaultNodes,
   type VueFlowNode,
+  type WorkflowInitialViewport,
   type WorkflowNode,
   type WorkflowNodeClickEvent,
 } from "@bubblesjs/workflow-vue-core";
@@ -29,9 +30,14 @@ const props: Parameters<typeof Designer<BusinessConfig>>[0] = {
     event.id.toUpperCase();
   },
 };
+const initialViewport: WorkflowInitialViewport = { x: "50%", y: "top", zoom: 0.75 };
 
 h(Designer<BusinessConfig>, props);
 h(Designer<BusinessConfig>, { ...props, initialZoom: undefined });
+h(Designer<BusinessConfig>, {
+  ...props,
+  initialViewport,
+} satisfies Parameters<typeof Designer<BusinessConfig>>[0]);
 h(CommonCard, { title: "审批", selected: true });
 h(StartCard, { label: "开始" });
 h(EndCard, { label: "结束" });

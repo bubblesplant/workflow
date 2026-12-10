@@ -23,6 +23,7 @@ import "@bubblesjs/workflow-vue-core/style.css";
 | `nodes`            | `WorkflowNode<TConfig>[]`            | 是   | 通过 `v-model:nodes` 绑定流程结构与业务配置 |
 | `readonly`         | `boolean`                            | 否   | 是否只读；默认 `false`                      |
 | `initialZoom`      | `number`                             | 否   | 打开画布或属性更新时使用的缩放倍数          |
+| `initialViewport`  | `WorkflowInitialViewport`            | 否   | 打开画布或属性更新时使用的平移与缩放        |
 | `addableNodeTypes` | `readonly WorkflowAddableNodeType[]` | 否   | 添加菜单中允许选择的节点类型                |
 
 `Designer` 支持泛型 `TConfig`，由节点模型中的业务配置类型推断。每个实例应使用独立的节点数组。
@@ -34,6 +35,24 @@ import "@bubblesjs/workflow-vue-core/style.css";
 ```
 
 将 `zoom` 初始化为 `ref<number | undefined>(0.8)`，画布会以原始尺寸的 80% 居中打开。更新 `zoom.value` 时，画布会切到新比例并居中。省略属性时自动适配，从有效值恢复为 `undefined` 时重新适配一次。超出画布缩放范围的正数会取最近的边界值，非正数和非有限值按省略处理。
+
+## 设定初始视口
+
+```vue
+<Designer
+  id="expense-flow"
+  v-model:nodes="nodes"
+  :initial-viewport="{ x: 'center', y: 'top', zoom: 0.8 }"
+/>
+```
+
+流程以 80% 缩放打开，水平居中，流程顶部与画布上沿对齐。`x` 和 `y` 可分别选择以下写法。
+
+- 数字直接用作 Vue Flow 的平移量，单位为像素。例如 `y: 24` 将流程坐标原点向下移 24 像素。
+- 对齐关键字按缩放后的流程边界定位。`x` 支持 `'left'`、`'center'`、`'right'`，`y` 支持 `'top'`、`'center'`、`'bottom'`。
+- 百分比也按缩放后的流程边界计算。`'0%'` 对齐左侧或顶部，`'50%'` 居中，`'100%'` 对齐右侧或底部。
+
+省略的轴使用自动适配计算的居中位置。缩放优先取有效的 `initialViewport.zoom`，其次取 `initialZoom`，两者都省略时自动适配。视口配置变化时重新定位，编辑节点时保留当前视口。
 
 ## 限制可添加的节点
 
@@ -96,7 +115,7 @@ interface WorkflowNodeClickEvent {
 
 ## 布局行为
 
-- 根据 `initialZoom` 设定缩放，省略时初次挂载自动适配视图。
+- 根据 `initialViewport` 和 `initialZoom` 设定视口，省略时初次挂载自动适配视图。
 - 不允许拖拽节点、手动连接节点或修改连线。
 - 关闭通过键盘 Delete 删除；使用卡片上的删除按钮。
 - 节点位置、分支排列和循环回线由内部算法计算。

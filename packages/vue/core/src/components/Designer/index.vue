@@ -5,7 +5,7 @@
       :edges="renderEdges"
       :id="id"
       :fit-view-on-init="false"
-      :style="{ opacity: hasAppliedViewport || renderNodes.length === 0 ? undefined : 0 }"
+      :style="{ opacity: appliedViewport || renderNodes.length === 0 ? undefined : 0 }"
       :delete-key-code="null"
       :nodes-draggable="false"
       :nodes-connectable="false"
@@ -42,7 +42,13 @@
 </template>
 
 <script setup lang="ts" generic="TConfig = unknown">
-import { useNodesInitialized, useVueFlow, VueFlow } from "@vue-flow/core";
+import {
+  getRectOfNodes,
+  getTransformForBounds,
+  useNodesInitialized,
+  useVueFlow,
+  VueFlow,
+} from "@vue-flow/core";
 import "../../style.css";
 import Node from "../Node/index.vue";
 import Edge from "../Edge/index.vue";
@@ -56,10 +62,11 @@ import {
   type AddNodeOption,
 } from "../../utils/add-node";
 import { canDeleteNode, removeNode } from "../../utils/delete-node";
-import { computed, ref, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import type {
   VueFlowNodeProps,
   WorkflowAddableNodeType,
+  WorkflowInitialViewport,
   WorkflowNodeClickEvent,
 } from "../../types.ts";
 import { autoCalEdge } from "../../utils/auto-cal-edge.ts";
@@ -68,13 +75,16 @@ const {
   id,
   readonly = false,
   addableNodeTypes,
+  initialViewport,
   initialZoom,
 } = defineProps<{
   id: string;
   readonly?: boolean;
   /** 「＋」菜单允许添加的节点类型，省略时提供默认选项。 */
   addableNodeTypes?: readonly WorkflowAddableNodeType[];
-  /** 打开时及属性变化时居中应用的缩放比例，省略时适配画布。 */
+  /** 打开时及配置变化时应用的位置和缩放比例。 */
+  initialViewport?: WorkflowInitialViewport | undefined;
+  /** 未给定视口缩放时使用的倍率，省略时适配画布。 */
   initialZoom?: number | undefined;
 }>();
 
@@ -95,33 +105,93 @@ const layout = computed(() => layoutWorkflow(visibleNodes.value));
 const renderNodes = computed(() => layout.value.nodes);
 const renderEdges = computed(() => autoCalEdge(visibleNodes.value));
 
-const { fitView, minZoom, maxZoom, viewportHelper } = useVueFlow(id);
+const { dimensions, fitView, getNodes, minZoom, maxZoom, setViewport, viewportHelper } =
+  useVueFlow(id);
 const nodesInitialized = useNodesInitialized();
-const hasAppliedViewport = ref(false);
-const requestedZoom = computed(() =>
-  typeof initialZoom === "number" && Number.isFinite(initialZoom) && initialZoom > 0
-    ? initialZoom
-    : undefined,
-);
-let appliedZoom: number | undefined;
+const appliedViewport = shallowRef<WorkflowInitialViewport>();
+const requestedViewport = computed<WorkflowInitialViewport>(() => ({
+  x: initialViewport?.x,
+  y: initialViewport?.y,
+  zoom: validZoom(initialViewport?.zoom) ?? validZoom(initialZoom),
+}));
+const alignmentRatios: Readonly<Partial<Record<string, number>>> = {
+  left: 0,
+  top: 0,
+  center: 0.5,
+  right: 1,
+  bottom: 1,
+};
 
 watch(
-  [requestedZoom, nodesInitialized, () => viewportHelper.value.viewportInitialized],
-  ([zoom, nodesReady, viewportReady]) => {
-    // 节点测量会在编辑时重复触发，只有缩放配置改变才重新设置视口。
-    if (!nodesReady || !viewportReady || (hasAppliedViewport.value && appliedZoom === zoom)) return;
+  [requestedViewport, nodesInitialized, () => viewportHelper.value.viewportInitialized],
+  ([viewport, nodesReady, viewportReady]) => {
+    if (!nodesReady || !viewportReady) return;
 
-    if (zoom === undefined) {
-      void fitView();
-    } else {
-      const fixedZoom = Math.min(Math.max(zoom, minZoom.value), maxZoom.value);
-      void fitView({ minZoom: fixedZoom, maxZoom: fixedZoom });
+    const { x, y, zoom } = viewport;
+    const previous = appliedViewport.value;
+    // 节点编辑时可能重复测量，视口配置未变化时保留当前视图。
+    if (
+      previous &&
+      Object.is(previous.x, x) &&
+      Object.is(previous.y, y) &&
+      previous.zoom === zoom
+    ) {
+      return;
     }
-    appliedZoom = zoom;
-    hasAppliedViewport.value = true;
+
+    const fixedZoom =
+      zoom === undefined ? undefined : Math.min(Math.max(zoom, minZoom.value), maxZoom.value);
+    if (x === undefined && y === undefined) {
+      if (fixedZoom === undefined) void fitView();
+      else void fitView({ minZoom: fixedZoom, maxZoom: fixedZoom });
+    } else {
+      const nodes = getNodes.value.filter(
+        (node) => !node.hidden && node.dimensions.width && node.dimensions.height,
+      );
+      if (nodes.length === 0) return;
+
+      const bounds = getRectOfNodes(nodes);
+      const { width, height } = dimensions.value;
+      const fitted = getTransformForBounds(
+        bounds,
+        width,
+        height,
+        fixedZoom ?? minZoom.value,
+        fixedZoom ?? maxZoom.value,
+      );
+      void setViewport({
+        x:
+          resolveViewportOffset(x, width - bounds.width * fitted.zoom, bounds.x * fitted.zoom) ??
+          fitted.x,
+        y:
+          resolveViewportOffset(y, height - bounds.height * fitted.zoom, bounds.y * fitted.zoom) ??
+          fitted.y,
+        zoom: fitted.zoom,
+      });
+    }
+    appliedViewport.value = viewport;
   },
   { flush: "post", immediate: true },
 );
+
+function validZoom(zoom: number | undefined) {
+  return typeof zoom === "number" && Number.isFinite(zoom) && zoom > 0 ? zoom : undefined;
+}
+
+function resolveViewportOffset(
+  value: WorkflowInitialViewport["x"] | WorkflowInitialViewport["y"],
+  remainingSpace: number,
+  scaledStart: number,
+) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== "string") return undefined;
+
+  const percentage = value.endsWith("%") ? value.slice(0, -1).trim() : undefined;
+  const ratio = percentage ? Number(percentage) / 100 : alignmentRatios[value];
+  return ratio !== undefined && Number.isFinite(ratio)
+    ? remainingSpace * ratio - scaledStart
+    : undefined;
+}
 
 function handleAddNode(nodeId: string, option: AddNodeOption) {
   if (readonly || !isAddNodeTypeEnabled(option.type, addableNodeTypes)) return;

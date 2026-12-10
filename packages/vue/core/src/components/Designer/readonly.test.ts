@@ -6,6 +6,7 @@ import type {
   VueFlowNode,
   VueFlowNodeProps,
   WorkflowAddableNodeType,
+  WorkflowInitialViewport,
 } from "../../types";
 import { insertNode } from "../../utils/add-node";
 import { WORKFLOW_NODE_DIMENSIONS, getNodeDimensions } from "../../utils/node-dimensions";
@@ -24,20 +25,32 @@ interface FlowState {
   zoomOnScroll?: boolean;
 }
 
-const { renderFlow, nodeEvents, fitView } = vi.hoisted(() => ({
+const { renderFlow, nodeEvents, fitView, setViewport } = vi.hoisted(() => ({
   renderFlow: vi.fn(),
   nodeEvents: new Map<NodeData, NodeEmit>(),
   fitView: vi.fn().mockResolvedValue(true),
+  setViewport: vi.fn().mockResolvedValue(true),
 }));
 const viewportReady = ref(true);
 const nodesMeasured = ref(true);
+const measuredNodes = [
+  { computedPosition: { x: 100, y: 160, z: 0 }, dimensions: { width: 400, height: 100 } },
+  { computedPosition: { x: 150, y: 1160, z: 0 }, dimensions: { width: 220, height: 200 } },
+];
 
-vi.mock("@vue-flow/core", async () => {
+vi.mock("@vue-flow/core", async (importOriginal) => {
   const { computed, defineComponent, h, ref } = await import("vue");
+  const { getRectOfNodes, getTransformForBounds } =
+    await importOriginal<typeof import("@vue-flow/core")>();
   return {
+    getRectOfNodes,
+    getTransformForBounds,
     useNodesInitialized: () => nodesMeasured,
     useVueFlow: () => ({
       fitView,
+      setViewport,
+      dimensions: ref({ width: 1000, height: 800 }),
+      getNodes: computed(() => measuredNodes),
       minZoom: ref(0.5),
       maxZoom: ref(2),
       viewportHelper: computed(() => ({ viewportInitialized: viewportReady.value })),
@@ -106,13 +119,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean, initialZoom?: number) {
+function mountDesigner(
+  nodes: VueFlowNodeProps[],
+  readonly?: boolean,
+  initialZoom?: number,
+  initialViewport?: WorkflowInitialViewport,
+) {
   const props = shallowReactive<{
     nodes: VueFlowNodeProps[];
     readonly?: boolean;
     addableNodeTypes?: readonly WorkflowAddableNodeType[];
     initialZoom?: number;
-  }>({ nodes, initialZoom, ...(readonly === undefined ? {} : { readonly }) });
+    initialViewport?: WorkflowInitialViewport;
+  }>({ nodes, initialZoom, initialViewport, ...(readonly === undefined ? {} : { readonly }) });
   const onUpdate = vi.fn((value: VueFlowNodeProps[]) => {
     props.nodes = value;
   });
@@ -129,6 +148,7 @@ function mountDesigner(nodes: VueFlowNodeProps[], readonly?: boolean, initialZoo
             readonly: props.readonly,
             addableNodeTypes: props.addableNodeTypes,
             initialZoom: props.initialZoom,
+            initialViewport: props.initialViewport,
             "onUpdate:nodes": onUpdate,
             onNodeClick,
           }),
@@ -384,5 +404,64 @@ describe("Designer 初始缩放", () => {
     props.initialZoom = 3;
     await nextTick();
     expect(fitView).toHaveBeenLastCalledWith({ minZoom: 2, maxZoom: 2 });
+  });
+});
+
+describe("Designer 初始视口", () => {
+  it("视口与节点就绪后按指定倍率将长流程顶部对齐", async () => {
+    viewportReady.value = false;
+    nodesMeasured.value = false;
+    mountDesigner(createDefaultNodes(), undefined, 0.6, { x: "center", y: "top", zoom: 0.8 });
+
+    nodesMeasured.value = true;
+    await nextTick();
+    expect(setViewport).not.toHaveBeenCalled();
+
+    viewportReady.value = true;
+    await nextTick();
+    expect(setViewport).toHaveBeenCalledExactlyOnceWith({ x: 260, y: -128, zoom: 0.8 });
+    expect(fitView).not.toHaveBeenCalled();
+  });
+
+  it("支持混合使用数值偏移、百分比和对齐关键字", async () => {
+    const { props } = mountDesigner(createDefaultNodes(), undefined, undefined, {
+      x: 0,
+      y: "25%",
+      zoom: 0.8,
+    });
+    expect(setViewport).toHaveBeenLastCalledWith({ x: 0, y: -168, zoom: 0.8 });
+
+    props.initialViewport = { x: "right", y: "bottom", zoom: 0.8 };
+    await nextTick();
+    expect(setViewport).toHaveBeenLastCalledWith({ x: 600, y: -288, zoom: 0.8 });
+
+    props.initialViewport = { x: "25%", y: 24, zoom: 0.8 };
+    await nextTick();
+    expect(setViewport).toHaveBeenLastCalledWith({ x: 90, y: 24, zoom: 0.8 });
+  });
+
+  it("按配置变化调整视口，省略新倍率时使用旧倍率或自动适配", async () => {
+    const { props } = mountDesigner(createDefaultNodes(), undefined, 0.6, { y: "bottom" });
+    expect(setViewport).toHaveBeenCalledExactlyOnceWith({ x: 320, y: -16, zoom: 0.6 });
+
+    props.initialViewport = { y: "bottom" };
+    nodesMeasured.value = false;
+    await nextTick();
+    nodesMeasured.value = true;
+    await nextTick();
+    expect(setViewport).toHaveBeenCalledTimes(1);
+
+    props.initialZoom = undefined;
+    await nextTick();
+    expect(setViewport).toHaveBeenLastCalledWith({
+      x: expect.closeTo(318),
+      y: expect.closeTo(-25.067),
+      zoom: expect.closeTo(0.606667, 5),
+    });
+
+    props.initialViewport = undefined;
+    await nextTick();
+    expect(fitView).toHaveBeenCalledExactlyOnceWith();
+    expect(setViewport).toHaveBeenCalledTimes(2);
   });
 });
