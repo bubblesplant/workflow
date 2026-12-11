@@ -31,6 +31,7 @@ catalog:
   vite-plus: 1.9.0
   vitepress: 2.0.0-alpha.21
   vue: ^3.5.47
+  vue-router: ^4.6.5
   vue-tsc: ~3.3.14
 overrides:
   vite@*: "catalog:"

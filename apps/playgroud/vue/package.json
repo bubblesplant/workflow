@@ -12,7 +12,8 @@
   "dependencies": {
     "@bubblesjs/workflow-vue-core": "workspace:*",
     "@bubblesjs/workflow-vue-history": "workspace:*",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

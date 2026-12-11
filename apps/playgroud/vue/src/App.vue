@@ -3,41 +3,29 @@
     <header class="playground-header">
       <span class="playground-title">Workflow Playground</span>
       <nav class="playground-menu" aria-label="组件演示">
-        <button
-          v-for="item in menuItems"
-          :key="item.id"
-          type="button"
-          :aria-pressed="activeView === item.id"
-          @click="activeView = item.id"
-        >
+        <RouterLink v-for="item in menuItems" :key="item.path" :to="item.path">
           {{ item.label }}
-        </button>
+        </RouterLink>
       </nav>
     </header>
     <div class="playground-content">
-      <KeepAlive>
-        <component :is="activeComponent" />
-      </KeepAlive>
+      <RouterView v-slot="{ Component }">
+        <KeepAlive>
+          <component :is="Component" />
+        </KeepAlive>
+      </RouterView>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import DesignerPlayground from "./views/DesignerPlayground.vue";
-import HistoryPlayground from "./views/HistoryPlayground.vue";
-
-type PlaygroundView = "designer" | "history";
+import { RouterLink, RouterView } from "vue-router";
 
 const menuItems = [
-  { id: "designer", label: "流程设计器" },
-  { id: "history", label: "流程记录1" },
+  { path: "/", label: "流程设计器" },
+  { path: "/history", label: "流程记录1" },
+  { path: "/viewport", label: "视口演示" },
 ] as const;
-
-const activeView = ref<PlaygroundView>("designer");
-const activeComponent = computed(() =>
-  activeView.value === "designer" ? DesignerPlayground : HistoryPlayground,
-);
 </script>
 
 <style scoped>
@@ -71,26 +59,26 @@ const activeComponent = computed(() =>
   gap: 4px;
 }
 
-.playground-menu button {
+.playground-menu a {
   padding: 7px 14px;
-  border: 0;
   border-radius: 6px;
-  background: transparent;
   color: #65748b;
   font: inherit;
-  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.playground-menu button:hover {
+.playground-menu a:hover {
   background: #f4f6fa;
 }
 
-.playground-menu button[aria-pressed="true"] {
+.playground-menu a[aria-current="page"] {
   background: #edf2ff;
   color: #325ed1;
 }
 
-.playground-menu button:focus-visible {
+.playground-menu a:focus-visible {
   outline: 2px solid #5075dc;
   outline-offset: 3px;
 }
@@ -109,8 +97,9 @@ const activeComponent = computed(() =>
     padding: 12px 16px;
   }
 
-  .playground-menu button {
+  .playground-menu a {
     flex: 1;
+    padding-inline: 8px;
   }
 }
 </style>
