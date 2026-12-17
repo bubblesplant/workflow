@@ -3,7 +3,7 @@
     <div class="history-playground__container">
       <header class="history-playground__intro">
         <div>
-          <h1>流程记录1</h1>
+          <h1>流程记录</h1>
           <p>查看每个环节的处理人、审批意见与附件。</p>
         </div>
       </header>
@@ -30,7 +30,7 @@
 
         <WorkflowHistory
           class="history-playground__records"
-          title="审批记录1"
+          title="审批记录"
           :records="records"
           @attachment-click="previewAttachment"
         />
@@ -101,7 +101,7 @@ const records: WorkflowHistoryRecord[] = [
     fields: [
       { label: "预算金额", value: "¥ 18,600.00" },
       { label: "补充次数", value: 0 },
-      { label: "紧急采购", value: false },
+      { label: "紧急采购", value: "否" },
     ],
     attachments: [{ id: "purchase-list", name: "办公设备采购明细.pdf", size: "128 KB" }],
   },
@@ -112,22 +112,16 @@ const records: WorkflowHistoryRecord[] = [
     operator: { name: "张敏", description: "部门负责人" },
     time: "2026-11-09 09:38",
     datetime: "2026-11-09T09:38:00+08:00",
-    opinion: "同意，符合本季度采购计划。\n请财务核对预算后安排采购。",
+    opinion: "同意，符合本季度采购计划。请财务核对预算后安排采购。",
   },
   {
     id: "finance",
     title: "财务审核",
     status: "processing",
+    statusText: "审批中",
     operator: { name: "李明", description: "财务经理" },
     time: "2026-11-09 09:38 到达",
     datetime: "2026-11-09T09:38:00+08:00",
-  },
-  {
-    id: "notification",
-    title: "通知采购负责人",
-    status: "pending",
-    operator: { name: "陈倩", description: "行政采购" },
-    statusText: "待流转",
   },
 ];
 

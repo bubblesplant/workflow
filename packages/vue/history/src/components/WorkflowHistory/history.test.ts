@@ -12,6 +12,7 @@ import type {
   WorkflowHistoryAttachmentEvent,
   WorkflowHistoryProps,
   WorkflowHistoryRecord,
+  WorkflowHistoryUser,
 } from "../../types";
 import WorkflowHistory from "./index.vue";
 
@@ -219,6 +220,27 @@ describe("WorkflowHistory", () => {
     );
     expect(content(custom.root)).toContain("自定义详情：主管审批");
     expect(findAll(custom.root, "workflow-history__fields")).toHaveLength(0);
+  });
+
+  it("在标题下展示操作人与角色，同时保留详情的操作人插槽", () => {
+    const record = {
+      ...records[0]!,
+      operator: { name: "王晓雨", description: "产品研发部" },
+    };
+    const mounted = mountHistory({ records: [record] });
+    const meta = findAll(mounted.root, "workflow-history__meta")[0]!;
+    expect(content(meta)).toContain("王晓雨 · 产品研发部");
+    expect(content(mounted.details()[0]!)).not.toContain("操作人");
+
+    const custom = mountHistory(
+      { records: [record] },
+      {
+        operator: ({ operator }: { operator: WorkflowHistoryUser }) => [
+          h("strong", `自定义操作人：${operator.name}`),
+        ],
+      },
+    );
+    expect(content(custom.details()[0]!)).toContain("自定义操作人：王晓雨");
   });
 
   it("附件链接传递原始点击事件，业务方可以接管默认预览", () => {

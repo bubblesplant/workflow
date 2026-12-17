@@ -12,7 +12,7 @@
 }
 
 .workflow-history {
-  padding: 20px 24px;
+  padding: 24px 28px;
   background: #fff;
 }
 
@@ -57,7 +57,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 30px;
+  margin-bottom: 34px;
 }
 
 .workflow-history__heading {
@@ -65,13 +65,16 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--workflow-history-text, #17233a);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .workflow-history__heading::before {
-  width: 3px;
-  height: 16px;
+  flex: none;
+  width: 4px;
+  height: 20px;
   border-radius: 2px;
   background: var(--workflow-history-primary, #4269d4);
   content: "";
@@ -83,7 +86,7 @@
   border: 0;
   background: transparent;
   color: var(--workflow-history-primary, #4269d4);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .workflow-history__list {
@@ -116,6 +119,32 @@
 
 .workflow-history__item:last-child {
   padding-bottom: 0;
+}
+
+.workflow-history__record {
+  --record-marker-y: 24px;
+  --record-indent: 34px;
+
+  padding-left: var(--record-indent);
+}
+
+.workflow-history__record:not(:last-child) {
+  padding-bottom: 42px;
+}
+
+.workflow-history__record:not(:last-child)::before {
+  top: var(--record-marker-y);
+  bottom: calc(-1 * var(--record-marker-y));
+}
+
+.workflow-history__record:not(:last-child)::after {
+  position: absolute;
+  right: 0;
+  bottom: 20px;
+  left: var(--record-indent);
+  height: 1px;
+  background: var(--workflow-history-border, #e7ebf1);
+  content: "";
 }
 
 .workflow-history__item--success,
@@ -170,6 +199,28 @@
   content: "";
 }
 
+.workflow-history__record > .workflow-history__dot {
+  top: var(--record-marker-y);
+  left: 0;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+}
+
+.workflow-history__record > :is(.workflow-history__dot--info, .workflow-history__dot--processing) {
+  border: 2px solid var(--record-color);
+  background: #fff;
+  color: var(--record-color);
+}
+
+.workflow-history__record > .workflow-history__dot--info {
+  border-width: 3px;
+}
+
+.workflow-history__record > .workflow-history__dot--info::before {
+  content: none;
+}
+
 .workflow-history__summary {
   display: flex;
   align-items: center;
@@ -185,9 +236,14 @@
   text-align: left;
 }
 
+.workflow-history__record > .workflow-history__summary {
+  align-items: flex-start;
+  min-height: calc(2 * var(--record-marker-y));
+}
+
 .workflow-history__identity {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   min-width: 0;
 }
@@ -219,9 +275,19 @@
   object-fit: cover;
 }
 
+.workflow-history__identity .workflow-history__avatar {
+  width: calc(2 * var(--record-marker-y));
+  height: calc(2 * var(--record-marker-y));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--record-color) 15%, #fff);
+  color: color-mix(in srgb, var(--record-color) 80%, #17233a);
+  font-weight: 600;
+}
+
 .workflow-history__summary-main {
   display: grid;
-  gap: 3px;
+  align-self: center;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -229,12 +295,23 @@
   font-weight: 600;
 }
 
+.workflow-history__identity .workflow-history__record-title {
+  color: var(--workflow-history-text, #17233a);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .workflow-history__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
   color: var(--workflow-history-muted, #68758a);
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.workflow-history__meta time {
+  font-variant-numeric: tabular-nums;
 }
 
 .workflow-history__summary-end {
@@ -244,6 +321,11 @@
   gap: 12px;
 }
 
+.workflow-history__record .workflow-history__summary-end {
+  gap: 8px;
+  min-height: calc(2 * var(--record-marker-y));
+}
+
 .workflow-history__status {
   padding: 1px 8px;
   border: 1px solid var(--record-color);
@@ -251,6 +333,15 @@
   background: var(--record-color);
   color: #fff;
   font-size: 12px;
+}
+
+.workflow-history__record .workflow-history__summary-end > .workflow-history__status {
+  min-width: 58px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .workflow-history__chevron {
@@ -285,15 +376,27 @@
 
 .workflow-history__fields {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px 18px;
   margin: 0;
-  font-size: 13px;
 }
 
 .workflow-history__field {
   display: grid;
-  grid-template-columns: minmax(70px, 100px) minmax(0, 1fr);
-  gap: 8px 16px;
+  grid-column: 1 / -1;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px 12px;
+}
+
+.workflow-history__field--compact {
+  grid-column: auto;
+}
+
+.workflow-history__record.workflow-history__item--processing .workflow-history__field--opinion {
+  margin-left: -8px;
+  padding: 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--record-color) 8%, #fff);
 }
 
 .workflow-history__field dt {
@@ -306,13 +409,12 @@
   white-space: pre-wrap;
 }
 
-.workflow-history__description {
-  margin-left: 8px;
+.workflow-history__field .workflow-history__muted {
   color: var(--workflow-history-muted, #68758a);
 }
 
-.workflow-history__field .workflow-history__muted {
-  color: var(--workflow-history-muted, #68758a);
+.workflow-history__item--processing .workflow-history__field--opinion .workflow-history__muted {
+  color: inherit;
 }
 
 .workflow-history__attachments {
@@ -371,6 +473,25 @@
     padding-left: 20px;
   }
 
+  .workflow-history__header {
+    margin-bottom: 24px;
+  }
+
+  .workflow-history__record {
+    --record-marker-y: 18px;
+    --record-indent: 22px;
+
+    padding-left: var(--record-indent);
+  }
+
+  .workflow-history__record:not(:last-child) {
+    padding-bottom: 34px;
+  }
+
+  .workflow-history__record:not(:last-child)::after {
+    bottom: 16px;
+  }
+
   .workflow-history__identity,
   .workflow-timeline-item__title {
     gap: 8px;
@@ -391,6 +512,12 @@
     max-width: 100px;
     padding-inline: 5px;
     font-size: 11px;
+  }
+
+  .workflow-history__record .workflow-history__summary-end > .workflow-history__status {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 12px;
   }
 
   .workflow-history__field {

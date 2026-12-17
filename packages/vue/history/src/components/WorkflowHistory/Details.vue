@@ -1,21 +1,20 @@
 <template>
   <dl class="workflow-history__fields">
-    <div v-if="record.operator" class="workflow-history__field">
+    <div v-if="record.operator && $slots.operator" class="workflow-history__field">
       <dt>操作人</dt>
       <dd>
-        <slot name="operator" :record="record" :operator="record.operator">
-          {{ record.operator.name }}
-          <span v-if="record.operator.description" class="workflow-history__description">
-            {{ record.operator.description }}
-          </span>
-        </slot>
+        <slot name="operator" :record="record" :operator="record.operator" />
       </dd>
     </div>
-    <div v-for="(field, index) in record.fields" :key="index" class="workflow-history__field">
+    <div
+      v-for="(field, index) in record.fields"
+      :key="index"
+      class="workflow-history__field workflow-history__field--compact"
+    >
       <dt>{{ field.label }}</dt>
       <dd>{{ formatFieldValue(field.value) }}</dd>
     </div>
-    <div class="workflow-history__field">
+    <div class="workflow-history__field workflow-history__field--opinion">
       <dt>{{ record.opinionLabel || "处理意见" }}</dt>
       <dd :class="{ 'workflow-history__muted': !record.opinion }">
         <slot name="opinion" :record="record">

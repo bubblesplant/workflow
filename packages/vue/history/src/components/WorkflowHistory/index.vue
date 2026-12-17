@@ -24,6 +24,7 @@
       <WorkflowTimelineItem
         v-for="record in records"
         :key="record.id"
+        class="workflow-history__record"
         :title="record.title"
         :type="getRecordStatus(record.status).type"
         :collapsible="collapsible"
@@ -42,7 +43,13 @@
                 <slot name="title" :record="record">{{ record.title }}</slot>
               </span>
               <span v-if="record.operator || record.time" class="workflow-history__meta">
-                <span v-if="record.operator">{{ record.operator.name }}</span>
+                <span v-if="record.operator">
+                  {{
+                    record.operator.description
+                      ? `${record.operator.name} · ${record.operator.description}`
+                      : record.operator.name
+                  }}
+                </span>
                 <time v-if="record.time" :datetime="record.datetime">{{ record.time }}</time>
               </span>
             </span>
