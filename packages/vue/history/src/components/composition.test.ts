@@ -23,7 +23,6 @@ interface HostNode {
   props: Record<string, unknown>;
   children: HostNode[];
   parent: HostNode | null;
-  style: { display?: string };
 }
 
 const createNode = (type: string, text = ""): HostNode => ({
@@ -32,7 +31,6 @@ const createNode = (type: string, text = ""): HostNode => ({
   props: {},
   children: [],
   parent: null,
-  style: {},
 });
 
 const renderer = createRenderer<HostNode, HostNode>({
@@ -101,6 +99,14 @@ const toggles = (root: HostNode) => byClass(root, "workflow-history__toggle");
 const details = (root: HostNode) => byClass(root, "workflow-history__details");
 type ItemScope = { expanded: boolean; toggle: () => void };
 
+function expectDetailsExpansion(root: HostNode, expanded: boolean[]) {
+  const panels = details(root);
+  expect(panels.map((node) => node.props.inert)).toEqual(expanded.map((value) => !value));
+  expect(
+    panels.map((node) => byClass(node, "workflow-history__details--expanded").includes(node)),
+  ).toEqual(expanded);
+}
+
 describe("Workflow 组合组件", () => {
   it("可独立组合列表和条目，下方内容全部来自业务插槽", () => {
     const root = mount(() =>
@@ -154,7 +160,9 @@ describe("Workflow 组合组件", () => {
             h("button", { type: "button", class: "business-action", onClick: toggle }, "切换详情"),
           ],
           dot: () => [h("span", { class: "business-dot" }, "★")],
-          default: ({ expanded }: ItemScope) => [h("section", `自定义内容 ${expanded}`)],
+          default: ({ expanded }: ItemScope) => [
+            h("section", { class: "business-content" }, `自定义内容 ${expanded}`),
+          ],
         },
       ),
     );
@@ -163,6 +171,8 @@ describe("Workflow 组合组件", () => {
     expect(textContent(root)).toContain("自定义内容 true");
     expect(byClass(root, "workflow-timeline-tag")).toHaveLength(0);
     expect(byClass(root, "workflow-timeline-dot")).toHaveLength(0);
+    const slotContent = byClass(root, "business-content")[0]!;
+    expectDetailsExpansion(root, [true]);
     for (const node of [...byClass(root, "business-title"), ...byClass(root, "business-action")]) {
       let ancestor = node.parent;
       while (ancestor) {
@@ -173,7 +183,14 @@ describe("Workflow 组合组件", () => {
     click(byClass(root, "business-action")[0]!);
     await nextTick();
     expect(textContent(root)).toContain("自定义审批 false");
-    expect(details(root)[0]!.style.display).toBe("none");
+    expectDetailsExpansion(root, [false]);
+    expect(byClass(root, "business-content")[0]).toBe(slotContent);
+    expect(textContent(slotContent)).toContain("自定义内容 false");
+
+    click(byClass(root, "business-action")[0]!);
+    await nextTick();
+    expectDetailsExpansion(root, [true]);
+    expect(byClass(root, "business-content")[0]).toBe(slotContent);
   });
 
   it("各条目展开互不干扰，提供独立 aria 关联及双向绑定事件", async () => {
@@ -224,11 +241,11 @@ describe("Workflow 组合组件", () => {
     await nextTick();
     expect(onUpdate).toHaveBeenCalledWith(true);
     expect(toggles(root)[0]!.props["aria-expanded"]).toBe(false);
-    expect(details(root)[0]!.style.display).toBe("none");
+    expectDetailsExpansion(root, [false]);
     props.expanded = true;
     await nextTick();
     expect(toggles(root)[0]!.props["aria-expanded"]).toBe(true);
-    expect(details(root)[0]!.style.display).not.toBe("none");
+    expectDetailsExpansion(root, [true]);
   });
 
   it("禁用折叠时始终显示业务内容且不响应插槽中的 toggle", () => {
@@ -246,7 +263,7 @@ describe("Workflow 组合组件", () => {
       ),
     );
     expect(toggles(root)).toHaveLength(0);
-    expect(details(root)[0]!.style.display).not.toBe("none");
+    expectDetailsExpansion(root, [true]);
     click(byClass(root, "business-toggle")[0]!);
     expect(onUpdate).not.toHaveBeenCalled();
   });

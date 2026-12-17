@@ -37,8 +37,15 @@
         </button>
       </span>
     </div>
-    <div v-show="isExpanded" :id="contentId" class="workflow-history__details">
-      <slot :expanded="isExpanded" :toggle="toggle" />
+    <div
+      :id="contentId"
+      class="workflow-history__details"
+      :class="{ 'workflow-history__details--expanded': isExpanded }"
+      :inert="!isExpanded"
+    >
+      <div class="workflow-history__details-content">
+        <slot :expanded="isExpanded" :toggle="toggle" />
+      </div>
     </div>
   </li>
 </template>

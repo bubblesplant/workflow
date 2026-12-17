@@ -22,14 +22,13 @@ interface HostNode {
   props: Record<string, unknown>;
   children: HostNode[];
   parent: HostNode | null;
-  style: { display?: string };
 }
 
 function createNode(type: string, text = ""): HostNode {
-  return { type, text, props: {}, children: [], parent: null, style: {} };
+  return { type, text, props: {}, children: [], parent: null };
 }
 
-// 以最小宿主树挂载真实组件，检查事件、响应式更新和 v-show，不依赖浏览器环境。
+// 以最小宿主树挂载真实组件，检查事件、响应式更新和展开标记，不依赖浏览器环境。
 const renderer = createRenderer<HostNode, HostNode>({
   createElement: (type) => createNode(type),
   createText: (text) => createNode("#text", text),
@@ -79,6 +78,13 @@ function findAll(root: HostNode, className: string): HostNode[] {
 
 function content(root: HostNode): string {
   return root.text + root.children.map(content).join("");
+}
+
+function expectDetailsExpansion(details: HostNode[], expanded: boolean[]) {
+  expect(details.map((node) => node.props.inert)).toEqual(expanded.map((value) => !value));
+  expect(
+    details.map((node) => findAll(node, "workflow-history__details--expanded").includes(node)),
+  ).toEqual(expanded);
 }
 
 function click(node: HostNode, event: unknown = {}) {
@@ -144,22 +150,23 @@ describe("WorkflowHistory", () => {
     const before = JSON.stringify(records);
     const mounted = mountHistory({ records });
     expect(mounted.toggles().map((node) => node.props["aria-expanded"])).toEqual([true, true]);
-    expect(mounted.details().every((node) => node.style.display !== "none")).toBe(true);
+    expectDetailsExpansion(mounted.details(), [true, true]);
     expect(content(mounted.root)).toContain("小明");
 
     click(mounted.toggles()[0]!);
     await nextTick();
     expect(mounted.toggles().map((node) => node.props["aria-expanded"])).toEqual([false, true]);
-    expect(mounted.details()[0]!.style.display).toBe("none");
+    expectDetailsExpansion(mounted.details(), [false, true]);
     expect(mounted.onUpdate).toHaveBeenLastCalledWith(["approve"]);
     expect(mounted.onToggle).toHaveBeenLastCalledWith({ record: records[0], expanded: false });
 
     click(findAll(mounted.root, "workflow-history__toggle-all")[0]!);
     await nextTick();
     expect(mounted.toggles().every((node) => node.props["aria-expanded"] === true)).toBe(true);
+    expectDetailsExpansion(mounted.details(), [true, true]);
     click(findAll(mounted.root, "workflow-history__toggle-all")[0]!);
     await nextTick();
-    expect(mounted.details().every((node) => node.style.display === "none")).toBe(true);
+    expectDetailsExpansion(mounted.details(), [false, false]);
     expect(mounted.onUpdate).toHaveBeenLastCalledWith([]);
     expect(JSON.stringify(records)).toBe(before);
   });
@@ -170,12 +177,12 @@ describe("WorkflowHistory", () => {
     await nextTick();
     expect(mounted.onUpdate).toHaveBeenLastCalledWith(["submit", "approve"]);
     expect(mounted.toggles()[0]!.props["aria-expanded"]).toBe(false);
-    expect(mounted.details()[0]!.style.display).toBe("none");
+    expectDetailsExpansion(mounted.details(), [false, true]);
 
     mounted.props.expandedKeys = ["submit", "approve"];
     await nextTick();
     expect(mounted.toggles()[0]!.props["aria-expanded"]).toBe(true);
-    expect(mounted.details()[0]!.style.display).not.toBe("none");
+    expectDetailsExpansion(mounted.details(), [true, true]);
   });
 
   it("按稳定 id 保留展开状态，新增记录沿用默认收起配置", async () => {
@@ -314,7 +321,7 @@ describe("WorkflowHistory", () => {
         (node) => node.props["aria-expanded"] === undefined,
       ),
     ).toBe(true);
-    expect(mounted.details().every((node) => node.style.display !== "none")).toBe(true);
+    expectDetailsExpansion(mounted.details(), [true, true]);
     expect(mounted.onToggle).not.toHaveBeenCalled();
     expect(mounted.onUpdate).not.toHaveBeenCalled();
   });

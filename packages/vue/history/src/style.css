@@ -102,6 +102,8 @@
 }
 
 .workflow-history__item {
+  --record-motion-duration: 300ms;
+
   position: relative;
   min-width: 0;
   padding: 0 0 28px 28px;
@@ -348,6 +350,7 @@
   width: 16px;
   height: 16px;
   color: var(--workflow-history-muted, #68758a);
+  transition: transform var(--record-motion-duration) ease-in-out;
 }
 
 .workflow-history__toggle {
@@ -371,7 +374,40 @@
 }
 
 .workflow-history__details {
+  display: grid;
+  /* 按详情自身的高度展开，让后续节点随内容平滑移动。 */
+  grid-template-rows: minmax(0, 0fr);
+  overflow: hidden;
+  transition: grid-template-rows var(--record-motion-duration) ease-in-out;
+}
+
+.workflow-history__details--expanded {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.workflow-history__details-content {
+  min-width: 0;
+  min-height: 0;
   padding-top: 18px;
+}
+
+@supports (transition-behavior: allow-discrete) {
+  .workflow-history__details {
+    transition:
+      grid-template-rows var(--record-motion-duration) ease-in-out,
+      overflow 0s allow-discrete;
+  }
+
+  .workflow-history__details--expanded {
+    overflow: visible;
+    transition-delay: 0s, var(--record-motion-duration);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-history__item {
+    --record-motion-duration: 0ms;
+  }
 }
 
 .workflow-history__fields {

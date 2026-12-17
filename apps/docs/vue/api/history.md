@@ -111,7 +111,7 @@ const budgetChecked = ref(false);
 
 `default-expanded` 只在组件创建时初始化本地展开状态，后续主动控制请使用 `v-model:expanded`。`collapsible` 为 `false` 时强制展开，忽略 `expanded`，调用 `toggle()` 不触发事件。
 
-详情使用 `v-show` 隐藏，默认插槽初始即会挂载，收起时保留表单与子组件状态。自定义 `title` 插槽时仍建议提供 `title` 属性，折叠按钮使用它生成无障碍名称；按钮支持键盘操作，并设置 `aria-expanded` 与 `aria-controls`。
+详情通过 CSS Grid 过渡展开与收起，并遵循系统的减少动态效果设置。默认插槽在初次渲染时挂载，收起时保留表单与子组件状态，详情会移出键盘焦点顺序。自定义 `title` 插槽时仍建议提供 `title` 属性，折叠按钮使用它生成无障碍名称。按钮支持键盘操作，并设置 `aria-expanded` 与 `aria-controls`。
 
 | Event             | 参数      | 说明               |
 | ----------------- | --------- | ------------------ |
