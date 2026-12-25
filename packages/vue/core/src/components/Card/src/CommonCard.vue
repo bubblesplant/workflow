@@ -214,11 +214,14 @@ function confirmDelete(event: MouseEvent) {
 }
 
 .workflow-common-card__content {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.workflow-common-card.is-readonly .workflow-common-card__content {
+  pointer-events: auto;
 }
 
 .workflow-common-card__arrow {
